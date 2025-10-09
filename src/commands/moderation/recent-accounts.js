@@ -276,4 +276,4 @@ class RecentAccountsCommand {
   }
 }
 
-// module.exports = RecentAccountsCommand;
+module.exports = RecentAccountsCommand;

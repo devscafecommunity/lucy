@@ -1,0 +1,17 @@
+{
+  "name": "lucy-admin-panel",
+  "version": "1.0.0",
+  "description": "Frontend do painel administrativo do Lucy Bot",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "socket.io-client": "^4.7.0"
+  },
+  "devDependencies": {
+    "vite": "^5.0.0"
+  }
+}
