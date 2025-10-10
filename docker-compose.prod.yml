@@ -28,9 +28,6 @@ services:
         limits:
           memory: 512M
           cpus: '0.5'
-        reservations:
-          memory: 256M
-          cpus: '0.25'
 
   # Bot Discord - Produção
   bot:
@@ -67,9 +64,6 @@ services:
         limits:
           memory: 1G
           cpus: '1.0'
-        reservations:
-          memory: 512M
-          cpus: '0.5'
     logging:
       driver: "json-file"
       options:
@@ -79,7 +73,3 @@ services:
 volumes:
   postgres_prod_data:
     driver: local
-    driver_opts:
-      type: none
-      o: bind
-      device: ${POSTGRES_DATA_PATH:-./data/postgres}
