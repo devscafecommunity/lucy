@@ -34,10 +34,18 @@ help:
 	@echo "  make dev-logs   - Ver logs de desenvolvimento"
 	@echo "  make dev-stop   - Parar ambiente de desenvolvimento"
 	@echo ""
-	@echo "🚀 Produção:"
-	@echo "  make prod       - Deploy em produção"
+	@echo "🚀 Produção - Deploy Completo:"
+	@echo "  make prod       - Deploy completo (DB + Bot)"
 	@echo "  make prod-logs  - Ver logs de produção" 
 	@echo "  make prod-stop  - Parar ambiente de produção"
+	@echo ""
+	@echo "🗄️  Produção - Deploy Separado (RECOMENDADO):"
+	@echo "  make db-init      - Inicializar apenas banco de dados"
+	@echo "  make bot-deploy   - Deploy apenas do bot"
+	@echo "  make db-stop      - Parar apenas banco de dados"
+	@echo "  make bot-stop     - Parar apenas bot"
+	@echo "  make db-restart   - Reiniciar apenas banco de dados"
+	@echo "  make bot-restart  - Reiniciar apenas bot"
 	@echo ""
 	@echo "🛠️ Operações:"
 	@echo "  make status     - Status dos containers"
@@ -45,8 +53,56 @@ help:
 	@echo "  make backup     - Backup do banco de dados"
 	@echo "  make clean      - Limpeza completa"
 	@echo ""
+	@echo "📖 FLUXO RECOMENDADO:"
+	@echo "  1️⃣  make db-init      # Primeira vez"
+	@echo "  2️⃣  make bot-deploy   # Deploy inicial"
+	@echo "  3️⃣  make bot-restart  # Updates de código"
 
-# === Desenvolvimento ===
+# === Deploy Separado para Produção ===
+db-init:
+	@echo "🗄️  Inicializando banco de dados..."
+	@if ! docker network ls | grep -q lucy-network; then \
+		echo "   Criando rede Docker..."; \
+		docker network create lucy-network 2>/dev/null || true; \
+	fi
+	@echo "   Subindo PostgreSQL..."
+	docker-compose -f $(COMPOSE_PROD) up -d postgres
+	@echo "   Aguardando PostgreSQL ficar pronto..."
+	@timeout 60 bash -c 'until docker exec lucy-postgres-prod pg_isready -U lucy; do echo "   Aguardando..."; sleep 2; done' || echo "⚠️  Timeout - verifique se o PostgreSQL subiu"
+	@echo "   Executando migrações..."
+	docker-compose -f $(COMPOSE_PROD) exec postgres psql -U lucy -d lucydb -c "\dt" 2>/dev/null || echo "   Primeira execução - criando schema..."
+	docker-compose -f $(COMPOSE_PROD) run --rm bot npx prisma migrate deploy
+	@echo "✅ Banco de dados inicializado!"
+
+bot-deploy:
+	@echo "🤖 Fazendo deploy do bot..."
+	@if ! docker ps | grep -q lucy-postgres-prod; then \
+		echo "❌ PostgreSQL não está rodando. Execute 'make db-init' primeiro!"; \
+		exit 1; \
+	fi
+	@echo "   Building imagem do bot..."
+	docker-compose -f $(COMPOSE_PROD) build bot
+	@echo "   Subindo bot..."
+	docker-compose -f $(COMPOSE_PROD) up -d bot
+	@echo "✅ Bot deployado!"
+
+db-stop:
+	@echo "🛑 Parando banco de dados..."
+	docker-compose -f $(COMPOSE_PROD) stop postgres
+
+bot-stop:
+	@echo "🛑 Parando bot..."
+	docker-compose -f $(COMPOSE_PROD) stop bot
+
+db-restart:
+	@echo "🔄 Reiniciando banco de dados..."
+	docker-compose -f $(COMPOSE_PROD) restart postgres
+
+bot-restart:
+	@echo "🔄 Reiniciando bot..."
+	docker-compose -f $(COMPOSE_PROD) restart bot
+
+# === Deploy Completo (Legado) ===
 dev:
 	@echo "🔧 Iniciando ambiente de desenvolvimento..."
 	@if [ ! -f .env ]; then \
@@ -154,6 +210,8 @@ clean:
 start: dev
 deploy: prod
 build: prod-build
+init-db: db-init
+deploy-bot: bot-deploy
 logs: status
 	@echo ""
 	@echo "💡 Use 'make dev-logs' ou 'make prod-logs' para logs específicos"
