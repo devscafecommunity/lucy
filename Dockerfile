@@ -11,7 +11,8 @@ COPY package*.json ./
 COPY prisma ./prisma/
 
 # Instalar dependências (incluindo dev para build)
-RUN npm ci
+# Usar npm install se package-lock.json não existir
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
 # Gerar Prisma client
 RUN npx prisma generate
