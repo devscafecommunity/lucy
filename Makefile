@@ -42,6 +42,7 @@ help:
 	@echo "🗄️  Produção - Deploy Separado (RECOMENDADO):"
 	@echo "  make db-init      - Inicializar apenas banco de dados"
 	@echo "  make bot-deploy   - Deploy apenas do bot"
+	@echo "  make bot-redeploy - Redeploy do bot (remove container + rebuild)"
 	@echo "  make db-stop      - Parar apenas banco de dados"
 	@echo "  make bot-stop     - Parar apenas bot"
 	@echo "  make db-restart   - Reiniciar apenas banco de dados"
@@ -54,9 +55,10 @@ help:
 	@echo "  make clean      - Limpeza completa"
 	@echo ""
 	@echo "📖 FLUXO RECOMENDADO:"
-	@echo "  1️⃣  make db-init      # Primeira vez"
-	@echo "  2️⃣  make bot-deploy   # Deploy inicial"
-	@echo "  3️⃣  make bot-restart  # Updates de código"
+	@echo "  1️⃣  make db-init        # Primeira vez"
+	@echo "  2️⃣  make bot-deploy     # Deploy inicial"
+	@echo "  3️⃣  make bot-redeploy   # Updates de código (recomendado)"
+	@echo "  4️⃣  make bot-restart    # Restart simples"
 
 # === Deploy Separado para Produção ===
 db-init:
@@ -101,6 +103,23 @@ db-restart:
 bot-restart:
 	@echo "🔄 Reiniciando bot..."
 	docker-compose -f $(COMPOSE_PROD) restart bot
+
+bot-redeploy:
+	@echo "🚀 Redeploy do bot (apenas container)..."
+	@if ! docker ps | grep -q lucy-postgres-prod; then \
+		echo "❌ PostgreSQL não está rodando. Execute 'make db-init' primeiro!"; \
+		exit 1; \
+	fi
+	@echo "   Parando container do bot..."
+	docker-compose -f $(COMPOSE_PROD) stop bot
+	@echo "   Removendo container do bot..."
+	docker-compose -f $(COMPOSE_PROD) rm -f bot
+	@echo "   Fazendo rebuild da imagem..."
+	docker-compose -f $(COMPOSE_PROD) build --no-cache bot
+	@echo "   Subindo nova versão do bot..."
+	docker-compose -f $(COMPOSE_PROD) up -d bot
+	@echo "✅ Redeploy do bot concluído!"
+	@echo "💡 Banco de dados mantido intacto - execute migrações manualmente se necessário"
 
 # === Deploy Completo (Legado) ===
 dev:

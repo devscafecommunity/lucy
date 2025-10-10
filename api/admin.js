@@ -575,9 +575,10 @@ app.use((err, req, res, next) => {
 
 // Iniciar servidor
 function startAPI() {
-  app.listen(PORT, () => {
-    console.log(`🌐 API do painel admin rodando na porta ${PORT}`);
-    console.log(`📱 Acesse: http://localhost:${PORT}/admin`);
+  // app.listen(PORT, () => { // abrir para todas as interfaces: app.listen(process.env.API_PORT || 3050, '0.0.0.0');
+  app.listen(process.env.API_PORT || 3050, '0.0.0.0', () => {
+    console.log(`🌐 API do painel admin rodando na porta ${process.env.API_PORT || 3050}`);
+    console.log(`📱 Acesse: http://localhost:${process.env.API_PORT || 3050}/admin`);
   });
 }
 
