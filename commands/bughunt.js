@@ -46,9 +46,10 @@ module.exports = {
       return message.reply('🔧 Nenhum desafio ativo no momento. Aguarde o próximo!');
     }
     
-    // Calcular tempo restante
+    // Calcular tempo restante (assumindo 24h de duração a partir da criação)
     const now = new Date();
-    const deadline = new Date(currentChallenge.deadline);
+    const deadline = new Date(currentChallenge.createdAt);
+    deadline.setHours(deadline.getHours() + 24); // 24 horas para completar
     const timeLeft = deadline - now;
     
     if (timeLeft <= 0) {
@@ -59,11 +60,11 @@ module.exports = {
     const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
     
     // Contar modificações
-    const modifications = await prisma.$queryRaw`
-      SELECT COUNT(*) as count FROM bug_hunt_modifications 
-      WHERE challenge_id = ${currentChallenge.id}
-    `;
-    const modCount = parseInt(modifications[0]?.count || 0);
+    const modifications = await prisma.bugHuntModification.count({
+      where: {
+        challengeId: currentChallenge.id
+      }
+    });
     
     const embed = {
       color: 0xff6b6b,
@@ -72,17 +73,17 @@ module.exports = {
       fields: [
         {
           name: '📝 Código Atual',
-          value: `\`\`\`javascript\n${currentChallenge.current_code}\`\`\``,
+          value: `\`\`\`javascript\n${currentChallenge.buggyCode}\`\`\``,
           inline: false
         },
         {
           name: '💡 Dicas',
-          value: currentChallenge.hints.join('\n• '),
+          value: currentChallenge.hints.length > 0 ? currentChallenge.hints.map(h => `• ${h}`).join('\n') : '• Analise o código cuidadosamente!',
           inline: true
         },
         {
           name: '📊 Status',
-          value: `⏰ **${hours}h${minutes}m restantes**\n🔧 **${modCount} modificações**\n🎯 **Deadline:** <t:${Math.floor(deadline.getTime() / 1000)}:F>`,
+          value: `⏰ **${hours}h${minutes}m restantes**\n🔧 **${modifications} modificações**\n🎯 **Deadline:** <t:${Math.floor(deadline.getTime() / 1000)}:F>`,
           inline: true
         },
         {
@@ -739,53 +740,53 @@ module.exports = {
   
   async updateChallengeCode(challenge, prisma) {
     // Buscar todas as modificações do desafio
-    const modifications = await prisma.$queryRaw`
-      SELECT line_number, new_code FROM bug_hunt_modifications 
-      WHERE challenge_id = ${challenge.id}
-      ORDER BY created_at DESC
-    `;
-    
-    // Aplicar modificações no código base
-    let codeLines = challenge.base_code.split('\n');
-    
-    // Aplicar apenas a modificação mais recente por linha
-    const latestByLine = {};
-    modifications.forEach(mod => {
-      if (!latestByLine[mod.line_number]) {
-        latestByLine[mod.line_number] = mod.new_code;
+    const modifications = await prisma.bugHuntModification.findMany({
+      where: {
+        challengeId: challenge.id
+      },
+      orderBy: {
+        createdAt: 'desc'
+      },
+      select: {
+        code: true,
+        createdAt: true
       }
     });
     
-    // Aplicar as modificações
-    Object.entries(latestByLine).forEach(([line, code]) => {
-      const lineIndex = parseInt(line) - 1;
-      if (lineIndex >= 0 && lineIndex < codeLines.length) {
-        codeLines[lineIndex] = code;
-      }
-    });
+    // O código já vem completo das modificações, não precisamos processar linha por linha
+    // Pegar a modificação mais recente que foi bem-sucedida ou a última tentativa
+    if (modifications.length > 0) {
+      // Retornar o código da modificação mais recente
+      return modifications[0].code;
+    }
     
-    const newCode = codeLines.join('\n');
-    
-    // Atualizar no banco
-    await prisma.$executeRaw`
-      UPDATE bug_hunt_challenges 
-      SET current_code = ${newCode}
-      WHERE id = ${challenge.id}
-    `;
+    // Se não há modificações, retornar o código original do desafio
+    return challenge.buggyCode || challenge.correctCode;
   },
   
   async getCurrentChallenge(prisma) {
-    const challenges = await prisma.$queryRaw`
-      SELECT * FROM bug_hunt_challenges 
-      WHERE "endedAt" IS NULL 
-      ORDER BY "createdAt" DESC 
-      LIMIT 1
-    `;
+    const challenge = await prisma.bugHuntChallenge.findFirst({
+      where: {
+        endedAt: null
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
     
-    if (challenges.length === 0) return null;
+    if (!challenge) return null;
     
-    const challenge = challenges[0];
-    challenge.hints = JSON.parse(challenge.hints || '[]');
+    // Parse dos hints se existirem
+    if (challenge.hint) {
+      try {
+        challenge.hints = JSON.parse(challenge.hint);
+      } catch {
+        challenge.hints = [challenge.hint];
+      }
+    } else {
+      challenge.hints = [];
+    }
+    
     return challenge;
   },
   
