@@ -2,12 +2,14 @@
 const { getCommand, hasCommand } = require('../handlers/commands');
 const { logCommand } = require('../utils/database');
 const { giveXP } = require('../utils/xpSystem');
+const { handleBotMention } = require('../utils/mentionHandler');
 const builtinCommands = require('../commands/builtin');
 
 // Função para obter prefixo dinâmico
 function getPrefix() {
   return process.env.PREFIX || 'l~';
 }
+
 
 module.exports = {
   name: 'messageCreate',
@@ -41,6 +43,12 @@ module.exports = {
       
       return;
     }
+
+    // Caso seja uma menção ao bot em uma conversa qualquer tentar pegar algum contexto e responder
+    if (await handleBotMention(message)) {
+      return;
+    }
+
     
     // Extrair comando e argumentos
     const args = message.content.slice(PREFIX.length).trim().split(/ +/);

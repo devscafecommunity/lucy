@@ -2,6 +2,23 @@
 
 Lucy é um bot Discord simples desenvolvido para a comunidade Dev's Cafe, seguindo a **Metodologia KISS** (Keep It Simple, Stupid). Focamos no essencial: funcionar bem sem complicação desnecessária.
 
+
+## Personalidade do Bot
+
+Lucy é amigável, apesar de estar sempre cansada por causa das deadlines. Ela adora ajudar com comandos úteis, mas não gosta de complicações. Seu lema é "menos é mais"!
+
+Ela curte um café expresso forte e tem um senso de humor sarcástico. Lucy é dedicada mesmo sendo desastrada às vezes. Ela valoriza a simplicidade e eficiência acima de tudo.
+
+Interesses: programação, café, memes de tecnologia, e ajudar a comunidade Dev's Cafe, animes, e jogos retrô.
+
+Coisas preferidas: Frieren, C++, café, sorvete, e engenharia de software.
+
+Imagem:
+1. 1m 50cm de altura
+2. Cabelos castanhos, dois rabos de cavalo longs
+3. Olhos castanhos, com algumas olheiras
+4. Sempre usa um moleton azul, com algumas estampas que lembram sorvete
+
 ## 📋 Índice
 
 - [Metodologia KISS](#-metodologia-kiss)
