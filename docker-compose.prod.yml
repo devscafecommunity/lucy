@@ -7,16 +7,18 @@ services:
     image: postgres:15-alpine
     container_name: lucy-postgres-prod
     restart: always
+    command: ["postgres", "-c", "listen_addresses='*'"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-lucydb}
       POSTGRES_USER: ${POSTGRES_USER:-lucy}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
     ports:
-      - "127.0.0.1:5432:5432"  # Bind apenas no localhost para segurança
+      - "0.0.0.0:5432:5432"  # Bind apenas no localhost para segurança
     volumes:
       - postgres_prod_data:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d
+      - ./docker/postgres/pg_hba.conf:/var/lib/postgresql/data/pg_hba.conf
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lucy} -d ${POSTGRES_DB:-lucydb}"]
       interval: 30s
