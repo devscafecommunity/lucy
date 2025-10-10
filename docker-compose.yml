@@ -1,0 +1,65 @@
+# Docker Compose para Desenvolvimento - Metodologia KISS
+version: '3.8'
+
+networks:
+  lucy-network:
+    driver: bridge
+
+services:
+  # Banco PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    container_name: lucy-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lucydb
+      POSTGRES_USER: lucy
+      POSTGRES_PASSWORD: lucy123456789
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d
+    networks:
+      - lucy-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lucy -d lucydb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Bot Discord
+  bot:
+    build: 
+      context: .
+      target: production
+    container_name: lucy-bot
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql://lucy:lucy123456789@postgres:5432/lucydb
+      - DATABASE_DIRECT_URL=postgresql://lucy:lucy123456789@postgres:5432/lucydb
+      - NODE_ENV=development
+      - ENABLE_ADMIN_PANEL=true
+      - API_PORT=3050
+    env_file:
+      - .env
+    ports:
+      - "3050:3050"  # API do painel admin
+    networks:
+      - lucy-network
+    volumes:
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(0)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  postgres_data:
+    driver: local

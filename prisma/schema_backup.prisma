@@ -1,0 +1,233 @@
+// Schema Prisma simples - Metodologia KISS
+// Apenas o essencial para funcionar
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Tabela básica de usuários (essencial)
+model User {
+  id            String   @id
+  username      String
+  discriminator String?
+  avatar        String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("users")
+}
+
+// Tabela básica de servidores (essencial)  
+model Guild {
+  id        String   @id
+  name      String
+  prefix    String   @default("l~")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("guilds")
+}
+
+// Tabela de comandos executados (opcional - para estatísticas básicas)
+model CommandLog {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String?
+  command   String
+  createdAt DateTime @default(now())
+
+  @@map("command_logs")
+}
+
+// Tabela de avisos/warns (moderação básica)
+model Warning {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String
+  moderatorId String
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@map("warnings")
+}
+
+// Tabela de economia simples (moedas virtuais)
+model Economy {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String
+  coins     Int      @default(100)
+  daily     DateTime?
+  weekly    DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, guildId])
+  @@map("economy")
+}
+
+// Tabela de configurações de servidor
+model GuildConfig {
+  id             Int      @id @default(autoincrement())
+  guildId        String   @unique
+  welcomeChannel String?
+  modLogChannel  String?
+  autoRole       String?
+  prefix         String   @default("l~")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("guild_configs")
+}
+
+// Tabela de mensagens temporárias (para auto-delete)
+model TempMessage {
+  id          Int      @id @default(autoincrement())
+  messageId   String   @unique
+  channelId   String
+  deleteAfter DateTime
+  createdAt   DateTime @default(now())
+
+  @@map("temp_messages")
+}
+
+// Tabela de XP/Level (sistema de levels simples)
+model UserLevel {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String
+  xp        Int      @default(0)
+  level     Int      @default(0)
+  messages  Int      @default(0)
+  lastXP    DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, guildId])
+  @@map("user_levels")
+}
+
+// Tabela do Hack Game (KaliHack)
+model HackGame {
+  id          Int      @id @default(autoincrement())
+  userId      String
+  guildId     String
+  type        String   // 'puzzle', 'contract'
+  data        String?  // JSON com dados do puzzle/contrato
+  success     Boolean  @default(false)
+  completed   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("hack_games")
+}
+
+// Tabela básica de usuários (essencial)
+model User {
+  id            String   @id
+  username      String
+  discriminator String?
+  avatar        String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("users")
+}
+
+// Tabela básica de servidores (essencial)  
+model Guild {
+  id        String   @id
+  name      String
+  prefix    String   @default("l~")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("guilds")
+}
+
+// Tabela de comandos executados (opcional - para estatísticas básicas)
+model CommandLog {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String?
+  command   String
+  createdAt DateTime @default(now())
+
+  @@map("command_logs")
+}
+
+// Tabela de avisos/warns (moderação básica)
+model Warning {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String
+  moderatorId String
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@map("warnings")
+}
+
+// Tabela de economia simples (moedas virtuais)
+model Economy {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String
+  coins     Int      @default(0)
+  daily     DateTime?
+  weekly    DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, guildId])
+  @@map("economy")
+}
+
+// Tabela de configurações de servidor
+model GuildConfig {
+  id              Int      @id @default(autoincrement())
+  guildId         String   @unique
+  welcomeChannel  String?
+  modLogChannel   String?
+  autoRole        String?
+  prefix          String   @default("l~")
+  enableEconomy   Boolean  @default(true)
+  enableModeration Boolean @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("guild_configs")
+}
+
+// Tabela de mensagens temporárias (para auto-delete)
+model TempMessage {
+  id        Int      @id @default(autoincrement())
+  messageId String   @unique
+  channelId String
+  guildId   String?
+  deleteAt  DateTime
+  createdAt DateTime @default(now())
+
+  @@map("temp_messages")
+}
+
+// Tabela de XP/Level (sistema de levels simples)
+model UserLevel {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String
+  xp        Int      @default(0)
+  level     Int      @default(0)
+  messages  Int      @default(0)
+  lastXp    DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, guildId])
+  @@map("user_levels")
+}

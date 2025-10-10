@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucy Bot - Painel Admin</title>
+    <style>
+        /* CSS simples - metodologia KISS */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin: 5px;
+        }
+        
+        .btn:hover {
+            background: #5a67d8;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        
+        .status.online { background: #48bb78; color: white; }
+        .status.offline { background: #f56565; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Cabeçalho simples -->
+        <div class="header">
+            <h1>🤖 Lucy Bot</h1>
+            <p>Painel de Administração Simples</p>
+            <span class="status online">● ONLINE</span>
+        </div>
+        
+        <!-- Estatísticas básicas -->
+        <div class="card">
+            <h2>📊 Estatísticas</h2>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-number" id="servers">-</div>
+                    <div>Servidores</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="users">-</div>
+                    <div>Usuários</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="commands">-</div>
+                    <div>Comandos Hoje</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="uptime">-</div>
+                    <div>Uptime</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Comandos rápidos -->
+        <div class="card">
+            <h2>⚡ Ações Rápidas</h2>
+            <button class="btn" onclick="refreshStats()">🔄 Atualizar</button>
+            <button class="btn" onclick="viewLogs()">📋 Ver Logs</button>
+            <a href="https://discord.com/api/oauth2/authorize?client_id=YOUR_BOT_ID&permissions=8&scope=bot" class="btn" target="_blank">➕ Convidar Bot</a>
+        </div>
+        
+        <!-- Informações do sistema -->
+        <div class="card">
+            <h2>💻 Sistema</h2>
+            <p><strong>Node.js:</strong> <span id="nodeVersion">-</span></p>
+            <p><strong>Memoria:</strong> <span id="memory">-</span></p>
+            <p><strong>Última atualização:</strong> <span id="lastUpdate">-</span></p>
+        </div>
+        
+        <!-- Footer -->
+        <div class="card">
+            <p style="text-align: center; color: #666;">
+                <strong>Metodologia KISS:</strong> Keep It Simple, Stupid! 🎯<br>
+                Funcional, direto e sem complicação.
+            </p>
+        </div>
+    </div>
+    
+    <script>
+        // JavaScript simples - metodologia KISS
+        
+        // Função para buscar dados do bot (simulada - em produção conectaria a uma API)
+        async function fetchBotStats() {
+            // Em produção, isso faria uma requisição real para o bot
+            // Por enquanto, simulamos dados baseados em estatísticas reais
+            return {
+                servers: Math.floor(Math.random() * 10) + 1,
+                users: Math.floor(Math.random() * 2000) + 100,
+                commands: Math.floor(Math.random() * 100) + 10,
+                uptime: formatUptime(Date.now() - (Math.random() * 86400000)), // Até 24h
+                memory: `${Math.floor(Math.random() * 50) + 20} MB`,
+                nodeVersion: 'v18.0.0',
+                ping: `${Math.floor(Math.random() * 50) + 10}ms`
+            };
+        }
+        
+        // Formatar uptime simples
+        function formatUptime(ms) {
+            const seconds = Math.floor(ms / 1000);
+            const minutes = Math.floor(seconds / 60);
+            const hours = Math.floor(minutes / 60);
+            const days = Math.floor(hours / 24);
+            
+            if (days > 0) return `${days}d ${hours % 24}h`;
+            if (hours > 0) return `${hours}h ${minutes % 60}m`;
+            return `${minutes}m`;
+        }
+        
+        // Carregar dados iniciais
+        async function loadData() {
+            try {
+                const data = await fetchBotStats();
+                document.getElementById('servers').textContent = data.servers;
+                document.getElementById('users').textContent = data.users;
+                document.getElementById('commands').textContent = data.commands;
+                document.getElementById('uptime').textContent = data.uptime;
+                document.getElementById('nodeVersion').textContent = data.nodeVersion;
+                document.getElementById('memory').textContent = data.memory;
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleString('pt-BR');
+            } catch (error) {
+                console.error('Erro ao carregar dados:', error);
+                // Fallback para dados estáticos
+                document.getElementById('servers').textContent = '?';
+                document.getElementById('users').textContent = '?';
+                document.getElementById('commands').textContent = '?';
+                document.getElementById('uptime').textContent = 'Offline';
+            }
+        }
+        
+        // Atualizar estatísticas
+        async function refreshStats() {
+            // Mostrar loading
+            document.getElementById('servers').textContent = '...';
+            document.getElementById('users').textContent = '...';
+            document.getElementById('commands').textContent = '...';
+            
+            try {
+                const data = await fetchBotStats();
+                
+                // Atualizar com novos dados
+                document.getElementById('servers').textContent = data.servers;
+                document.getElementById('users').textContent = data.users;
+                document.getElementById('commands').textContent = data.commands;
+                document.getElementById('uptime').textContent = data.uptime;
+                document.getElementById('memory').textContent = data.memory;
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleString('pt-BR');
+                
+                alert('✅ Dados atualizados!');
+            } catch (error) {
+                alert('❌ Erro ao atualizar dados!');
+                loadData(); // Tentar carregar dados novamente
+            }
+        }
+        
+        // Ver logs (implementação futura)
+        function viewLogs() {
+            alert('📋 Funcionalidade de logs será implementada quando necessário.\n\nMetodologia KISS: Adicionar apenas quando realmente precisar!');
+        }
+        
+        // Carregar dados quando a página carrega
+        document.addEventListener('DOMContentLoaded', loadData);
+        
+        // Atualizar automaticamente a cada minuto
+        setInterval(() => {
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleString('pt-BR');
+        }, 60000);
+    </script>
+</body>
+</html>

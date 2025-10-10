@@ -1,354 +1,412 @@
 # 🤖 Lucy Bot
 
-Lucy é um bot Discord modular desenvolvido para a comunidade Dev's Cafe, construído com foco em escalabilidade, manutenibilidade e seguindo princípios de Test-Driven Development (TDD).
+Lucy é um bot Discord simples desenvolvido para a comunidade Dev's Cafe, seguindo a **Metodologia KISS** (Keep It Simple, Stupid). Focamos no essencial: funcionar bem sem complicação desnecessária.
 
 ## 📋 Índice
 
+- [Metodologia KISS](#-metodologia-kiss)
 - [Características](#-características)
-- [Arquitetura](#-arquitetura)
-- [Instalação](#-instalação)
-- [Configuração](#-configuração)
-- [Estrutura do Projeto](#-estrutura-do-projeto)
-- [Como Desenvolver](#-como-desenvolver)
-- [Comandos Disponíveis](#-comandos-disponíveis)
-- [Testes](#-testes)
+- [Painel Administrativo](#-painel-administrativo)
+- [Arquitetura](#-arquitetura-kiss-keep-it-simple)
+- [Instalação](#-instalação-simples)
+- [Configuração](#-configuração-mínima)
+- [Deploy em Produção](#-deploy-em-produção)
+- [Como Desenvolver](#-como-desenvolver-método-kiss)
+- [Comandos](#-comandos-básicos)
+- [Docker Desenvolvimento](#-docker-desenvolvimento)
 - [Contribuindo](#-contribuindo)
 - [Licença](#-licença)
 
+## 🎯 Metodologia KISS
+
+**KISS = Keep It Simple, Stupid**
+
+Este projeto segue religiosamente o princípio KISS:
+
+- ✅ **Um arquivo principal**: Todo o bot em `index.js`
+- ✅ **Sem abstrações desnecessárias**: Código direto ao ponto
+- ✅ **Mínimo de dependências**: Apenas o essencial
+- ✅ **Configuração simples**: Só `.env` e pronto
+- ✅ **Docker básico**: PostgreSQL + Bot, acabou
+- ✅ **Web minimalista**: HTML puro que funciona
+- ❌ **Sem over-engineering**: Nada de classes complexas, managers, abstrações
+- ❌ **Sem microserviços**: Um bot simples não precisa de arquitetura distribuída
+- ❌ **Sem frameworks pesados**: JavaScript puro é suficiente
+
+**Filosofia:** Se funciona e é simples, está perfeito! 🎯
+
 ## ✨ Características
 
-- **Arquitetura Modular**: Comandos e eventos são carregados dinamicamente de arquivos separados
-- **Test-Driven Development**: Todos os componentes possuem testes unitários
-- **Gerenciamento de Comandos**: Sistema robusto de comandos slash com cooldowns e permissões
-- **Sistema de Eventos**: Gerenciamento flexível de eventos do Discord
-- **Funções Utilitárias**: Biblioteca reutilizável de funções comuns
-- **Hot Reload**: Capacidade de recarregar comandos e eventos sem reiniciar o bot
-- **Tratamento de Erros**: Sistema abrangente de captura e tratamento de erros
-- **Logs Detalhados**: Sistema de logs para monitoramento e debug
+### 🎯 **Funcionalidades Core:**
+- **15 comandos** organizados por categoria
+- **Sistema de XP/Levels** automático
+- **Economia virtual** com daily rewards
+- **Sistema de warnings** para moderação
+- **Help dinâmico** que se adapta às permissões
 
-## 🏗️ Arquitetura
+### 🌐 **Painel Administrativo:**
+- **Interface web moderna** para administração
+- **Controle total** do bot via navegador
+- **Monitoramento em tempo real** 
+- **Logs visuais** e relatórios automáticos
+- **Backup/restore** do banco de dados
 
-O bot é construído seguindo uma arquitetura modular com separação clara de responsabilidades:
+### 🏗️ **Arquitetura KISS:**
+- **Modular** mas sem over-engineering
+- **Database PostgreSQL** com Prisma ORM
+- **API REST simples** para o painel web
+- **Docker** opcional para fácil deploy
 
-```
-src/
-├── core/           # Núcleo do sistema
-│   ├── Bot.js                 # Cliente principal do Discord
-│   ├── CommandManager.js     # Gerenciamento de comandos
-│   ├── EventManager.js       # Gerenciamento de eventos
-│   └── CommandHandler.js     # Processamento de interações
-├── commands/       # Comandos organizados por categoria
-│   ├── ping.js
-│   └── moderation/
-│       └── kick.js
-├── events/         # Eventos do Discord
-│   └── ready.js
-└── utils/          # Funções utilitárias reutilizáveis
-    └── index.js
-```
+## 🌐 Painel Administrativo
 
-### Componentes Principais
+Lucy Bot inclui um **painel web completo** para administração remota:
 
-- **Bot**: Cliente principal que gerencia a conexão com o Discord
-- **CommandManager**: Carrega, registra e gerencia comandos dinamicamente
-- **EventManager**: Carrega e gerencia eventos do Discord
-- **CommandHandler**: Processa interações e executa comandos
-- **Utils**: Biblioteca de funções utilitárias comuns
-
-## 🚀 Instalação
-
-### Pré-requisitos
-
-- Node.js 16.9.0 ou superior
-- npm ou yarn
-- Uma aplicação Discord Bot configurada
-
-### Passos
-
-1. **Clone o repositório**:
-   ```bash
-   git clone https://github.com/devscafecommunity/lucy.git
-   cd lucy
-   ```
-
-2. **Instale as dependências**:
-   ```bash
-   npm install
-   # ou
-   yarn install
-   ```
-
-3. **Configure as variáveis de ambiente**:
-   ```bash
-   cp .env.example .env
-   ```
-
-4. **Execute os testes** (opcional mas recomendado):
-   ```bash
-   npm test
-   ```
-
-5. **Inicie o bot**:
-   ```bash
-   npm start
-   ```
-
-## ⚙️ Configuração
-
-### Variáveis de Ambiente
-
-Configure o arquivo `.env` com suas credenciais:
-
-```env
-# Bot Configuration
-DISCORD_TOKEN=seu_token_do_bot
-CLIENT_ID=id_da_aplicacao
-GUILD_ID=id_do_servidor_de_teste (opcional)
-
-# Environment
-NODE_ENV=development
-
-# Logging
-LOG_LEVEL=info
+### 🚀 **Acesso Rápido:**
+```bash
+npm start                    # Inicia bot + painel
+# Acesse: http://localhost:3001/admin
 ```
 
-### Obtendo as Credenciais
+### 🎮 **Funcionalidades do Painel:**
+- **📊 Dashboard**: Estatísticas em tempo real
+- **🎮 Controles**: Reiniciar, recarregar comandos, desligar bot
+- **📝 Logs**: Visualização de logs com auto-refresh
+- **👥 Usuários**: Gerenciamento de usuários e ações
+- **📦 Comandos**: Habilitar/desabilitar comandos
+- **⚙️ Configurações**: Alterar prefixo, status, XP
+- **🛠️ Ferramentas**: Backup, relatórios, manutenção
 
-1. Acesse o [Discord Developer Portal](https://discord.com/developers/applications)
-2. Crie uma nova aplicação ou selecione uma existente
-3. Vá para a seção "Bot" e copie o token
-4. Em "General Information", copie o Application ID (CLIENT_ID)
-5. Para GUILD_ID, ative o modo desenvolvedor no Discord e copie o ID do servidor
+### 📱 **Design Responsivo:**
+- Interface moderna com gradientes
+- Funciona em desktop e mobile
+- Metodologia KISS aplicada ao design
 
-## 📁 Estrutura do Projeto
+## 🏗️ Arquitetura KISS (Keep It Simple)
+
+O bot segue a metodologia KISS - mantendo tudo simples e direto ao ponto:
 
 ```
 lucy/
-├── src/
-│   ├── core/              # Sistema central
-│   │   ├── Bot.js
-│   │   ├── CommandManager.js
-│   │   ├── EventManager.js
-│   │   └── CommandHandler.js
-│   ├── commands/          # Comandos do bot
-│   │   ├── ping.js
-│   │   └── moderation/
-│   │       └── kick.js
-│   ├── events/           # Eventos do Discord
-│   │   └── ready.js
-│   └── utils/            # Funções utilitárias
-│       └── index.js
-├── tests/                # Testes unitários
-│   ├── core/
-│   ├── commands/
-│   ├── events/
-│   └── utils/
-├── coverage/             # Relatórios de cobertura
-├── .env.example         # Exemplo de configuração
-├── .env                 # Configuração (não versionada)
-├── .gitignore
-├── jest.config.js       # Configuração do Jest
-├── .eslintrc.json      # Configuração do ESLint
-├── package.json
-└── README.md
+├── index.js        # Arquivo principal - inicialização do bot
+├── commands/       # Comandos simples do Discord
+│   ├── ping.js
+│   └── help.js
+├── web/            # Painel admin minimalista
+│   ├── index.html  # Interface simples
+│   └── style.css   # Estilos básicos
+├── prisma/         # Banco de dados
+│   └── schema.prisma
+└── .env            # Configurações
 ```
 
-## 🛠️ Como Desenvolver
+### Princípios KISS Aplicados
 
-### Criando um Novo Comando
+- **Um arquivo principal**: `index.js` contém toda a lógica do bot
+- **Comandos simples**: Cada comando é um arquivo básico sem abstrações
+- **Web minimalista**: HTML + CSS puro, sem frameworks complexos
+- **Configuração direta**: Apenas variáveis de ambiente essenciais
+- **Sem abstrações**: Código direto e fácil de entender
 
-1. **Crie o arquivo de teste primeiro** (`tests/commands/meucomando.test.js`):
+## 🚀 Instalação Simples
 
-```javascript
-const MeuComando = require('../../src/commands/meucomando');
+### O que você precisa
+- Node.js 18+
+- PostgreSQL
+- Token do Discord Bot
 
-describe('MeuComando', () => {
-  let comando;
-  let mockInteraction;
-
-  beforeEach(() => {
-    comando = new MeuComando();
-    mockInteraction = {
-      reply: jest.fn(),
-      user: { username: 'testuser' }
-    };
-  });
-
-  test('should execute command successfully', async () => {
-    await comando.execute(mockInteraction);
-    expect(mockInteraction.reply).toHaveBeenCalled();
-  });
-});
-```
-
-2. **Implemente o comando** (`src/commands/meucomando.js`):
-
-```javascript
-const { SlashCommandBuilder } = require('discord.js');
-const { createEmbed, handleError } = require('../utils');
-
-class MeuComando {
-  constructor() {
-    this.name = 'meucomando';
-    this.description = 'Descrição do meu comando';
-    this.category = 'geral';
-    this.cooldown = 3000;
-    this.permissions = [];
-
-    this.data = new SlashCommandBuilder()
-      .setName(this.name)
-      .setDescription(this.description);
-  }
-
-  async execute(interaction) {
-    try {
-      // Lógica do comando aqui
-      await interaction.reply('Comando executado!');
-    } catch (error) {
-      await handleError(error, interaction, 'meucomando');
-    }
-  }
-}
-
-module.exports = MeuComando;
-```
-
-### Criando um Novo Evento
-
-1. **Crie o teste** (`tests/events/meuevent.test.js`):
-
-```javascript
-const MeuEvent = require('../../src/events/meuevent');
-
-describe('MeuEvent', () => {
-  test('should handle event correctly', async () => {
-    const evento = new MeuEvent();
-    // Teste aqui
-  });
-});
-```
-
-2. **Implemente o evento** (`src/events/meuevent.js`):
-
-```javascript
-class MeuEvent {
-  constructor() {
-    this.name = 'messageCreate';
-    this.once = false;
-    this.description = 'Executado quando uma mensagem é criada';
-  }
-
-  async execute(message) {
-    // Lógica do evento aqui
-    console.log(`Nova mensagem: ${message.content}`);
-  }
-}
-
-module.exports = MeuEvent;
-```
-
-### Usando Funções Utilitárias
-
-O projeto inclui funções utilitárias reutilizáveis em `src/utils/index.js`:
-
-```javascript
-const { 
-  formatDuration, 
-  createEmbed, 
-  handleError, 
-  validateUser 
-} = require('../utils');
-
-// Formatar tempo
-const tempo = formatDuration(90); // "1 hora e 30 minutos"
-
-// Criar embed
-const embed = createEmbed({
-  title: 'Título',
-  description: 'Descrição',
-  color: 'success'
-});
-
-// Validar usuário para moderação
-const validation = validateUser(interaction, targetUser, targetMember);
-if (!validation.valid) {
-  return await interaction.reply(validation.reason);
-}
-```
-
-## 🎯 Comandos Disponíveis
-
-### Utilitários
-- `/ping` - Mostra o ping do bot e latência da API
-
-### Moderação
-- `/kick` - Expulsa um membro do servidor
-- `/ban` - Bane um membro do servidor
-- `/timeout` - Aplica timeout em um membro
-
-*Mais comandos serão adicionados conforme o desenvolvimento.*
-
-## 🧪 Testes
-
-O projeto utiliza Jest para testes unitários com cobertura abrangente:
+### Passos básicos
 
 ```bash
-# Executar todos os testes
-npm test
+# 1. Clone e instale
+git clone https://github.com/devscafecommunity/lucy.git
+cd lucy
+npm install
 
-# Executar testes em modo watch
-npm run test:watch
+# 2. Configure o .env
+cp .env.example .env
+# Edite o .env com seu token
 
-# Gerar relatório de cobertura
-npm run test:coverage
+# 3. Configure o banco
+npx prisma migrate dev
 
-# Executar linting
-npm run lint
-
-# Corrigir problemas de linting automaticamente
-npm run lint:fix
+# 4. Rode o bot
+npm start
 ```
 
-### Estrutura de Testes
+**Pronto!** Sem complicação.
 
-- **Core**: Testa componentes fundamentais do sistema
-- **Commands**: Testa cada comando individualmente
-- **Events**: Testa handlers de eventos
-- **Utils**: Testa funções utilitárias
+## ⚙️ Configuração Mínima
 
-## 🔧 Scripts Disponíveis
+**Arquivo `.env` essencial:**
+
+```env
+# Essencial
+DISCORD_TOKEN=seu_token_aqui
+DATABASE_URL="postgresql://user:pass@localhost:5432/lucydb"
+
+# Opcional  
+PREFIX=l~
+NODE_ENV=development
+```
+
+**É só isso que você precisa!**
+
+## 🗄️ Base de Dados
+
+O projeto utiliza PostgreSQL como banco de dados principal com Prisma como ORM.
+
+### Configuração do PostgreSQL
+
+1. **Instale o PostgreSQL**:
+   - Windows: Baixe do [site oficial](https://www.postgresql.org/download/windows/)
+   - Linux: `sudo apt-get install postgresql postgresql-contrib`
+   - macOS: `brew install postgresql`
+
+2. **Crie o banco de dados**:
+   ```sql
+   CREATE DATABASE lucydb;
+   CREATE USER lucy WITH ENCRYPTED PASSWORD 'lucy123456789';
+   GRANT ALL PRIVILEGES ON DATABASE lucydb TO lucy;
+   ```
+
+3. **Configure a URL de conexão** no arquivo `.env`:
+   ```env
+   DATABASE_URL="postgresql://lucy:lucy123456789@localhost:5432/lucydb"
+   ```
+
+### Prisma ORM
+
+O projeto utiliza Prisma para gerenciamento do banco de dados:
+
+- **Schema**: Definido em `prisma/schema.prisma`
+- **Migrações**: Localizadas em `prisma/migrations/`
+- **Seed**: Scripts de população inicial em `prisma/seed.js`
+
+#### Comandos Úteis do Prisma
+
+```bash
+# Gerar cliente Prisma
+npx prisma generate
+
+# Executar migrações
+npx prisma migrate dev
+
+# Resetar banco de dados
+npx prisma migrate reset
+
+# Visualizar banco de dados
+npx prisma studio
+
+# Criar nova migração
+npx prisma migrate dev --name nome_da_migracao
+```
+
+### Estrutura do Banco
+
+O banco possui as seguintes tabelas principais:
+
+- **guilds**: Configurações dos servidores Discord
+- **users**: Dados dos usuários
+- **members**: Relação usuário-servidor
+- **command_usage**: Log de uso de comandos
+- **moderation_actions**: Ações de moderação
+- **economy**: Sistema de economia (coins, XP)
+
+## 🌐 Painel de Administração
+
+O bot inclui um painel web moderno para administração e monitoramento.
+
+### Tecnologias Utilizadas
+
+- **Vite**: Build tool e servidor de desenvolvimento
+- **HTML5**: Estrutura das páginas
+- **CSS3**: Estilização moderna
+- **JavaScript ES6+**: Funcionalidades interativas
+- **Chart.js**: Gráficos e dashboards
+
+### Funcionalidades do Painel
+
+- **Dashboard**: Visão geral de estatísticas do bot
+- **Configuração de Servidores**: Gerenciar configurações por servidor
+- **Sistema de Moderação**: Visualizar e gerenciar ações de moderação
+- **Logs de Comandos**: Monitorar uso de comandos
+- **Estatísticas**: Gráficos de atividade e uso
+- **Gerenciamento de Usuários**: Administrar usuários e permissões
+
+### Executar o Painel
 
 ```bash
 # Desenvolvimento
-npm run dev          # Inicia com nodemon (auto-restart)
-npm start           # Inicia em produção
+npm run web:dev
 
-# Testes
-npm test            # Executa todos os testes
-npm run test:watch  # Testes em modo watch
-npm run test:coverage # Relatório de cobertura
+# Build para produção
+npm run web:build
 
-# Code Quality
-npm run lint        # Verifica código com ESLint
-npm run lint:fix    # Corrige problemas automaticamente
+# Preview da build
+npm run web:preview
 ```
 
-## 🤝 Contribuindo
+O painel estará disponível em `http://localhost:3000` por padrão.
 
-1. **Fork** o projeto
-2. Crie uma **branch** para sua feature (`git checkout -b feature/MinhaFeature`)
-3. **Escreva testes** para sua funcionalidade primeiro
-4. **Implemente** a funcionalidade
-5. **Commit** suas mudanças (`git commit -m 'Add: MinhaFeature'`)
-6. **Push** para a branch (`git push origin feature/MinhaFeature`)
-7. Abra um **Pull Request**
+### Estrutura do Painel Web
 
-### Padrões de Código
+```
+web/
+├── src/
+│   ├── components/
+│   │   ├── Dashboard.js
+│   │   ├── ServerConfig.js
+│   │   └── UserManagement.js
+│   ├── pages/
+│   │   ├── index.html
+│   │   ├── dashboard.html
+│   │   └── settings.html
+│   ├── styles/
+│   │   ├── main.css
+│   │   └── components.css
+│   └── utils/
+│       └── api.js
+├── public/
+│   ├── favicon.ico
+│   └── assets/
+├── index.html
+└── vite.config.js
+```
 
-- Siga o padrão ESLint configurado
-- Escreva testes para todas as novas funcionalidades
-- Use commits semânticos (Add:, Fix:, Update:, etc.)
-- Mantenha a cobertura de testes acima de 80%
+## 📁 Estrutura Simples
+
+```
+lucy/
+├── index.js          # Bot principal - tudo em um lugar
+├── commands/         # Comandos básicos
+│   ├── ping.js
+│   └── help.js
+├── web/              # Painel simples
+│   ├── index.html    # Interface básica
+│   └── style.css     # Visual simples
+├── prisma/           # Banco de dados
+│   └── schema.prisma
+├── .env              # Configurações
+├── package.json      # Dependências
+└── README.md         # Este arquivo
+```
+
+**Princípio KISS**: Apenas o necessário para funcionar!
+
+## 🛠️ Como Desenvolver (Método KISS)
+
+### Criando um Novo Comando
+
+Mantenha simples! Apenas crie um arquivo em `/commands/`:
+
+**Exemplo: `commands/meucomando.js`**
+
+```javascript
+module.exports = {
+  name: 'meucomando',
+  description: 'Faz algo útil',
+  
+  execute(message, args) {
+    // Sua lógica aqui
+    message.reply(`Olá ${message.author.username}!`);
+  }
+};
+```
+
+**É só isso!** O bot carregará automaticamente.
+
+### Adicionando Funcionalidades
+
+**Direto no `index.js`:**
+
+```javascript
+// Adicionar novo comando
+client.on('messageCreate', message => {
+  if (message.content === 'l~novocomando') {
+    message.reply('Resposta do comando!');
+  }
+});
+```
+
+**Simples e direto!**
+
+### Usando o Banco de Dados
+
+```javascript
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+
+// Salvar dados do usuário
+await prisma.users.create({
+  data: {
+    id: message.author.id,
+    username: message.author.username
+  }
+});
+
+// Buscar dados
+const user = await prisma.users.findUnique({
+  where: { id: message.author.id }
+});
+```
+
+**Pronto!** Sem complicações.
+
+## 🎯 Comandos Básicos
+
+Comandos essenciais com prefixo `l~`:
+
+- `l~ping` - Testa se o bot está funcionando
+- `l~help` - Lista comandos disponíveis
+
+**Foco no essencial!** Mais comandos são adicionados conforme a necessidade real.
+
+## 🧪 Testes (Opcional)
+
+Mantenha simples:
+
+```bash
+npm test  # Se quiser testar alguma coisa
+```
+
+**Filosofia KISS**: Teste apenas o que realmente importa.
+
+## 🔧 Comandos Essenciais (KISS)
+
+**Scripts npm básicos:**
+```bash
+npm start           # Rodar o bot
+npm run dev         # Desenvolvimento com auto-reload
+npm run db:setup    # Configurar banco de dados
+```
+
+**Makefile simples:**
+```bash
+make setup          # Instalar tudo
+make start          # Iniciar com Docker
+make stop           # Parar tudo
+make clean          # Limpar tudo
+```
+
+**Acabou! Sem complicação. 🎯**
+
+## 🤝 Contribuindo (Método KISS)
+
+**Regras simples:**
+
+1. Fork o projeto
+2. Faça suas alterações (mantendo SIMPLES!)
+3. Teste se funciona
+4. Envie PR
+
+**Filosofia de contribuição:**
+- ✅ Se adicionar algo, pergunte: "Isso é realmente necessário?"
+- ✅ Prefira 5 linhas diretas a 50 linhas "elegantes"
+- ✅ Se quebrar a simplicidade, repense
+- ❌ Não adicione abstrações "para o futuro"
+- ❌ Não adicione dependências "por precaução"
+
+**KISS em ação:** Mantenha Lucy simples e funcional! 🎯
 
 ## 📝 Logs e Debug
 
@@ -370,32 +428,279 @@ NODE_ENV=production npm start
 - ❌ **Errors**: Erros e exceções
 - ⚠️ **Warnings**: Avisos e alertas
 
+## 🚀 Deploy em Produção
+
+Lucy Bot está pronto para deploy com **Docker otimizado** e **scripts automatizados**!
+
+### ⚡ Deploy Rápido
+
+**1. Clone e Configure:**
+```bash
+git clone https://github.com/devscafecommunity/lucy.git
+cd lucy
+cp .env.example .env
+# Edite .env com suas credenciais Discord
+```
+
+**2. Deploy Automático:**
+```bash
+# Windows
+deploy.bat production
+
+# Linux/Mac
+chmod +x deploy.sh && ./deploy.sh production
+```
+
+**3. Acesse:**
+- 🤖 Bot online no Discord
+- 🌐 Painel Admin: http://localhost:3001
+
+### 🏭 Características do Deploy
+
+#### 🐳 **Docker Otimizado**
+- **Multi-stage build** para imagens menores
+- **Usuário não-root** para segurança
+- **Health checks** automáticos
+- **Resource limits** configuráveis
+
+#### 🔒 **Segurança em Produção**
+- Variáveis sensíveis via environment
+- Rede isolada entre containers
+- API bind apenas no localhost
+- Logs rotativos automáticos
+
+#### 📊 **Monitoramento**
+- Health check endpoint: `/api/health`
+- Métricas de recursos em tempo real
+- Logs estruturados com timestamps
+- Restart automático em caso de falha
+
+### 🛠️ Comandos Úteis
+
+```bash
+# Ver status
+docker-compose -f docker-compose.prod.yml ps
+
+# Logs em tempo real
+docker-compose logs -f bot
+
+# Restart do bot
+docker-compose restart bot
+
+# Backup do banco
+docker exec lucy-postgres-prod pg_dump -U lucy lucydb > backup.sql
+```
+
+### 📚 Documentação Completa
+
+Para guia detalhado de deploy, configuração avançada e troubleshooting:
+
+👉 **[DEPLOY.md](./DEPLOY.md)** - Guia completo de produção
+
+---
+
+## 🐳 Docker Desenvolvimento
+
+Para desenvolvimento local com Docker:
+
+```bash
+# Iniciar ambiente de desenvolvimento
+docker-compose up -d
+
+# Ver logs
+docker-compose logs -f bot
+
+# Parar ambiente
+docker-compose down
+```
+
 ## 🐛 Troubleshooting
+
+O projeto inclui manifests completos para deploy em Kubernetes.
+
+### Pré-requisitos Kubernetes
+
+- Kubernetes 1.24+
+- kubectl configurado
+- Helm 3.0+ (opcional)
+- Ingress Controller (nginx-ingress)
+- Cert-Manager (para SSL)
+
+### Deploy Rápido
+
+```bash
+# Aplicar todos os manifests
+kubectl apply -f k8s/
+
+# Verificar status
+kubectl get pods -n lucy-bot
+
+# Ver logs
+kubectl logs -f deployment/lucy-bot -n lucy-bot
+```
+
+### Scripts npm para Kubernetes
+
+```bash
+# Deploy completo
+npm run k8s:apply
+
+# Remover deployment
+npm run k8s:delete
+
+# Ver logs do bot
+npm run k8s:logs
+```
+
+### Estrutura dos Manifests
+
+```
+k8s/
+├── 00-namespace.yaml       # Namespace lucy-bot
+├── 01-secrets.yaml         # Secrets (tokens, senhas)
+├── 02-configmap.yaml       # ConfigMap (configurações)
+├── 03-storage.yaml         # PVCs para PostgreSQL/Redis
+├── 04-postgres.yaml        # PostgreSQL deployment
+├── 05-redis.yaml           # Redis deployment
+├── 06-bot.yaml             # Bot Discord deployment
+├── 07-web.yaml             # Painel web + Ingress
+└── 08-autoscaling.yaml     # HPA + PodDisruptionBudget
+```
+
+### Configuração dos Secrets
+
+```bash
+# Criar secrets manualmente
+kubectl create secret generic lucy-secrets \
+  --from-literal=DISCORD_TOKEN="seu_token" \
+  --from-literal=DATABASE_URL="postgresql://..." \
+  --from-literal=JWT_SECRET="seu_secret" \
+  -n lucy-bot
+
+# Ou usar arquivo
+echo -n "seu_token" | base64
+# Cole o resultado no 01-secrets.yaml
+```
+
+### Scaling e High Availability
+
+#### Horizontal Pod Autoscaler (HPA)
+
+```yaml
+# Configurado em 08-autoscaling.yaml
+spec:
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        averageUtilization: 70
+```
+
+#### Pod Disruption Budget
+
+```yaml
+spec:
+  minAvailable: 1  # Sempre manter pelo menos 1 pod ativo
+```
+
+### Ingress e SSL
+
+```yaml
+# 07-web.yaml
+metadata:
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  tls:
+  - hosts:
+    - lucy.seudominio.com
+    secretName: lucy-tls
+```
+
+### Monitoring com Prometheus
+
+```bash
+# Adicionar labels para monitoring
+metadata:
+  labels:
+    app: lucy-bot
+    version: v1.0.0
+    component: discord-bot
+```
+
+### Backup do Banco de Dados
+
+```bash
+# CronJob para backup automático
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+spec:
+  schedule: "0 2 * * *"  # Todo dia às 2h
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: postgres-backup
+            image: postgres:15-alpine
+            command:
+            - /bin/bash
+            - -c
+            - pg_dump $DATABASE_URL > /backup/backup-$(date +%Y%m%d-%H%M%S).sql
+```
+
+## �🐛 Troubleshooting
 
 ### Bot não inicia
 - Verifique se o token está correto no `.env`
+- Confirme se o PostgreSQL está rodando
+- Verifique se as migrações foram executadas
 - Confirme se as permissões do bot estão configuradas
+
+### Painel Web não carrega
+- Verifique se a porta 3000 está disponível
+- Confirme se as variáveis de ambiente estão configuradas
+- Execute `npm run web:build` para garantir build atualizada
+
+### Erro de conexão com banco
+- Verifique se o PostgreSQL está rodando
+- Confirme se a DATABASE_URL está correta
+- Execute `npx prisma migrate dev` para atualizar schema
+
+### Comandos não funcionam
+- Verifique se o prefixo está correto (padrão: `l~`)
+- Confirme se o bot tem permissões necessárias no servidor
 - Verifique os logs para erros específicos
 
-### Comandos não aparecem
-- Execute os comandos uma vez para registrar no Discord
-- Em desenvolvimento, use GUILD_ID para registro rápido
-- Em produção, comandos globais podem levar até 1 hora
+## 📋 Roadmap
 
-### Testes falhando
-- Execute `npm install` para garantir dependências
-- Limpe o cache do Jest: `npx jest --clearCache`
-- Verifique se não há conflitos de portas/recursos
+### ✅ Concluído
+- [x] Arquitetura modular básica
+- [x] Sistema de comandos por prefixo
+- [x] Integração com PostgreSQL + Prisma
+- [x] Painel de administração web
+- [x] Testes unitários com Jest
 
-## 📋 TODO
+### � Em Desenvolvimento
+- [ ] Sistema de economia completo
+- [ ] Sistema de níveis e XP
+- [ ] Comandos de moderação avançados
+- [ ] Dashboard com gráficos em tempo real
+- [ ] API REST para o painel
 
-- [ ] Sistema de database
-- [ ] Comandos de economia
-- [ ] Sistema de níveis
-- [ ] Dashboard web
-- [ ] Integração com APIs externas
+### 🔮 Planejado
 - [ ] Sistema de tickets
 - [ ] Comandos de música
+- [ ] Integração com APIs externas
+- [ ] Sistema de automod avançado
+- [ ] Módulo de estatísticas detalhadas
+- [ ] App mobile complementar
 
 ## 📄 Licença
 
@@ -404,6 +709,14 @@ Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para ma
 ## 👥 Equipe
 
 - **Dev's Cafe Community** - Desenvolvimento e manutenção
+
+## 🤝 Contribuições
+
+Contribuições são sempre bem-vindas! Veja [CONTRIBUTING.md](CONTRIBUTING.md) para:
+- Como configurar o ambiente de desenvolvimento
+- Padrões de código e testes
+- Como submeter pull requests
+- Diretrizes da comunidade
 
 ---
 

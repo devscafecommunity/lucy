@@ -1,0 +1,255 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id
+  username      String
+  discriminator String?
+  avatar        String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Guild {
+  id        String   @id
+  name      String
+  prefix    String   @default("l~")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("guilds")
+}
+
+model CommandLog {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String?
+  command   String
+  createdAt DateTime @default(now())
+
+  @@map("command_logs")
+}
+
+model Warning {
+  id          Int      @id @default(autoincrement())
+  userId      String
+  guildId     String
+  moderatorId String
+  reason      String
+  createdAt   DateTime @default(now())
+
+  @@map("warnings")
+}
+
+model Economy {
+  id        Int       @id @default(autoincrement())
+  userId    String
+  guildId   String
+  coins     Int       @default(100)
+  daily     DateTime?
+  weekly    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([userId, guildId])
+  @@map("economy")
+}
+
+model GuildConfig {
+  id             Int      @id @default(autoincrement())
+  guildId        String   @unique
+  welcomeChannel String?
+  modLogChannel  String?
+  autoRole       String?
+  prefix         String   @default("l~")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("guild_configs")
+}
+
+model TempMessage {
+  id          Int      @id @default(autoincrement())
+  messageId   String   @unique
+  channelId   String
+  createdAt   DateTime @default(now())
+  deleteAfter DateTime
+
+  @@map("temp_messages")
+}
+
+model UserLevel {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String
+  xp        Int      @default(0)
+  level     Int      @default(0)
+  messages  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastXP    DateTime @default(now())
+
+  @@unique([userId, guildId])
+  @@map("user_levels")
+}
+
+model HackGame {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String
+  type      String
+  data      String?
+  success   Boolean  @default(false)
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("hack_games")
+}
+
+model CodeGolf {
+  id                    Int       @id @default(autoincrement())
+  guildId               String
+  challengerId          String
+  opponentId            String
+  problem               String
+  status                String
+  result                String?
+  challengerSolution    String?
+  challengerLength      Int?
+  challengerSubmittedAt DateTime?
+  opponentSolution      String?
+  opponentLength        Int?
+  opponentSubmittedAt   DateTime?
+  createdAt             DateTime  @default(now())
+  startedAt             DateTime?
+  finishedAt            DateTime?
+
+  @@map("code_golf")
+}
+
+model Stock {
+  id           Int      @id @default(autoincrement())
+  symbol       String   @unique
+  name         String
+  sector       String
+  basePrice    Float
+  currentPrice Float
+  volatility   Float    @default(0.1)
+  isActive     Boolean  @default(true)
+  lastUpdate   DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@map("stocks")
+}
+
+model StockHistory {
+  id        Int      @id @default(autoincrement())
+  stockId   Int
+  price     Float
+  change    Float
+  volume    Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@map("stock_history")
+}
+
+model StockPortfolio {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  guildId    String
+  stockId    Int
+  quantity   Int
+  avgPrice   Float
+  totalSpent Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, guildId, stockId])
+  @@map("stock_portfolio")
+}
+
+model StockTransaction {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String
+  stockId   Int
+  type      String
+  quantity  Int
+  price     Float
+  total     Float
+  createdAt DateTime @default(now())
+
+  @@map("stock_transactions")
+}
+
+model StockNews {
+  id             Int      @id @default(autoincrement())
+  title          String
+  content        String
+  affectedStocks String?
+  priceImpact    Float    @default(0)
+  createdAt      DateTime @default(now())
+  isActive       Boolean  @default(true)
+
+  @@map("stock_news")
+}
+
+model CodeGolfStats {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  guildId    String
+  wins       Int      @default(0)
+  losses     Int      @default(0)
+  ties       Int      @default(0)
+  totalDuels Int      @default(0)
+  score      Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, guildId])
+  @@map("code_golf_stats")
+}
+
+model BugHuntChallenge {
+  id            Int                   @id @default(autoincrement())
+  guildId       String
+  channelId     String
+  title         String
+  description   String
+  buggyCode     String
+  correctCode   String
+  expectedOutput String?
+  hint          String?
+  category      String
+  difficulty    String
+  endedAt       DateTime?
+  success       Boolean?
+  resultMessage String?
+  createdAt     DateTime              @default(now())
+  modifications BugHuntModification[]
+
+  @@map("bug_hunt_challenges")
+}
+
+model BugHuntModification {
+  id          Int              @id @default(autoincrement())
+  challengeId Int
+  userId      String
+  guildId     String
+  code        String
+  success     Boolean          @default(false)
+  error       String?
+  createdAt   DateTime         @default(now())
+  challenge   BugHuntChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@map("bug_hunt_modifications")
+}

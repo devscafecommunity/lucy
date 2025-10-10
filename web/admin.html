@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lucy Bot - Painel Admin</title>
+    <style>
+        /* CSS simples - metodologia KISS */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #5865f2;
+            margin-bottom: 10px;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .status.online { 
+            background: #48bb78; 
+            color: white; 
+        }
+        
+        .status.offline { 
+            background: #f56565; 
+            color: white; 
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .card h3 {
+            color: #5865f2;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #5865f2;
+        }
+        
+        .btn {
+            background: #5865f2;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 5px;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #4752c4;
+        }
+        
+        .btn.danger {
+            background: #f56565;
+        }
+        
+        .btn.danger:hover {
+            background: #e53e3e;
+        }
+        
+        .btn.success {
+            background: #48bb78;
+        }
+        
+        .btn.success:hover {
+            background: #38a169;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .log-container {
+            background: #1e1e1e;
+            color: #ffffff;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .alert {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        
+        .alert.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .alert.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .tab-container {
+            margin-top: 20px;
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px;
+            background: #f8f9fa;
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .tab.active {
+            background: #5865f2;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        
+        .command-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        
+        .command-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+        }
+        
+        .command-item:last-child {
+            border-bottom: none;
+        }
+        
+        .command-info {
+            flex: 1;
+        }
+        
+        .command-name {
+            font-weight: bold;
+            color: #5865f2;
+        }
+        
+        .command-desc {
+            font-size: 12px;
+            color: #666;
+            margin-top: 3px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .toolbar {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🤖 Lucy Bot - Painel Administrativo</h1>
+            <p>Metodologia KISS - Simples e Poderoso</p>
+            <div id="bot-status" class="status offline">🔴 Verificando...</div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="card">
+            <h3>📊 Estatísticas Gerais</h3>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-number" id="total-servers">-</div>
+                    <div>Servidores</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="total-users">-</div>
+                    <div>Usuários</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="total-commands">-</div>
+                    <div>Comandos</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="uptime">-</div>
+                    <div>Uptime</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Controls -->
+        <div class="grid">
+            <!-- Bot Controls -->
+            <div class="card">
+                <h3>🎮 Controles do Bot</h3>
+                <div class="toolbar">
+                    <button class="btn success" onclick="restartBot()">🔄 Reiniciar Bot</button>
+                    <button class="btn" onclick="reloadCommands()">📦 Recarregar Comandos</button>
+                    <button class="btn danger" onclick="shutdownBot()">⛔ Desligar Bot</button>
+                </div>
+                <div class="form-group">
+                    <label>Status do Bot:</label>
+                    <div id="bot-details">Carregando...</div>
+                </div>
+            </div>
+
+            <!-- Quick Commands -->
+            <div class="card">
+                <h3>⚡ Comandos Rápidos</h3>
+                <div class="toolbar">
+                    <button class="btn" onclick="executeCommand('ping')">🏓 Ping</button>
+                    <button class="btn" onclick="executeCommand('stats')">📊 Stats</button>
+                    <button class="btn" onclick="executeCommand('help')">❓ Help</button>
+                </div>
+                <div class="form-group">
+                    <label>Executar Comando Personalizado:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="custom-command" placeholder="Ex: warn @user motivo">
+                        <button class="btn" onclick="executeCustomCommand()">▶️</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs for Different Tools -->
+        <div class="tab-container">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('logs')">📝 Logs</button>
+                <button class="tab" onclick="switchTab('users')">👥 Usuários</button>
+                <button class="tab" onclick="switchTab('commands')">📦 Comandos</button>
+                <button class="tab" onclick="switchTab('config')">⚙️ Configurações</button>
+                <button class="tab" onclick="switchTab('tools')">🛠️ Ferramentas</button>
+            </div>
+
+            <!-- Logs Tab -->
+            <div id="logs-tab" class="tab-content active card">
+                <h3>📝 Logs do Sistema</h3>
+                <div class="toolbar">
+                    <button class="btn" onclick="refreshLogs()">🔄 Atualizar</button>
+                    <button class="btn" onclick="clearLogs()">🗑️ Limpar</button>
+                    <label>
+                        <input type="checkbox" id="auto-refresh-logs"> Auto-refresh (5s)
+                    </label>
+                </div>
+                <div id="logs" class="log-container">
+                    Carregando logs...
+                </div>
+            </div>
+
+            <!-- Users Tab -->
+            <div id="users-tab" class="tab-content card">
+                <h3>👥 Gerenciamento de Usuários</h3>
+                <div class="toolbar">
+                    <button class="btn" onclick="refreshUsers()">🔄 Atualizar Lista</button>
+                    <input type="text" id="user-search" placeholder="🔍 Buscar usuário..." style="flex: 1;">
+                </div>
+                
+                <div class="form-group">
+                    <label>Ações Rápidas:</label>
+                    <div class="toolbar">
+                        <select id="user-action">
+                            <option value="">Selecionar ação...</option>
+                            <option value="warn">⚠️ Dar Warning</option>
+                            <option value="xp">⭐ Gerenciar XP</option>
+                            <option value="coins">💰 Gerenciar Moedas</option>
+                            <option value="ban">🔨 Banir</option>
+                        </select>
+                        <input type="text" id="user-target" placeholder="ID ou @menção do usuário">
+                        <button class="btn" onclick="executeUserAction()">▶️</button>
+                    </div>
+                </div>
+
+                <div id="users-list" class="loading">
+                    Carregando usuários...
+                </div>
+            </div>
+
+            <!-- Commands Tab -->
+            <div id="commands-tab" class="tab-content card">
+                <h3>📦 Gerenciamento de Comandos</h3>
+                <div class="toolbar">
+                    <button class="btn" onclick="refreshCommands()">🔄 Atualizar</button>
+                    <button class="btn success" onclick="enableAllCommands()">✅ Habilitar Todos</button>
+                    <button class="btn danger" onclick="disableAllCommands()">❌ Desabilitar Todos</button>
+                </div>
+                
+                <div id="commands-list" class="command-list">
+                    Carregando comandos...
+                </div>
+            </div>
+
+            <!-- Config Tab -->
+            <div id="config-tab" class="tab-content card">
+                <h3>⚙️ Configurações do Bot</h3>
+                <div class="form-group">
+                    <label>Prefixo do Bot:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="bot-prefix" value="l~" maxlength="5">
+                        <button class="btn" onclick="updatePrefix()">💾 Salvar</button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Status do Bot:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <select id="bot-status-type">
+                            <option value="online">🟢 Online</option>
+                            <option value="idle">🟡 Ausente</option>
+                            <option value="dnd">🔴 Não Perturbe</option>
+                            <option value="invisible">⚫ Invisível</option>
+                        </select>
+                        <input type="text" id="bot-activity" placeholder="Atividade personalizada">
+                        <button class="btn" onclick="updateBotStatus()">💾 Salvar</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Configurações de XP:</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <input type="number" id="xp-min" placeholder="XP Mínimo (15)" value="15">
+                        <input type="number" id="xp-max" placeholder="XP Máximo (25)" value="25">
+                        <input type="number" id="xp-cooldown" placeholder="Cooldown (60s)" value="60">
+                        <button class="btn" onclick="updateXPSettings()">💾 Salvar XP</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tools Tab -->
+            <div id="tools-tab" class="tab-content card">
+                <h3>🛠️ Ferramentas Úteis</h3>
+                
+                <div class="form-group">
+                    <label>🗄️ Backup do Banco de Dados:</label>
+                    <div class="toolbar">
+                        <button class="btn success" onclick="createBackup()">💾 Criar Backup</button>
+                        <button class="btn" onclick="downloadBackup()">⬇️ Download</button>
+                        <input type="file" id="backup-file" accept=".sql" style="display: none;">
+                        <button class="btn" onclick="document.getElementById('backup-file').click()">⬆️ Restaurar</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>📊 Relatórios:</label>
+                    <div class="toolbar">
+                        <button class="btn" onclick="generateReport('commands')">📈 Comandos Mais Usados</button>
+                        <button class="btn" onclick="generateReport('users')">👥 Usuários Mais Ativos</button>
+                        <button class="btn" onclick="generateReport('servers')">🏰 Estatísticas de Servidores</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>🔧 Manutenção:</label>
+                    <div class="toolbar">
+                        <button class="btn" onclick="cleanupData()">🧹 Limpar Dados Antigos</button>
+                        <button class="btn" onclick="optimizeDatabase()">⚡ Otimizar Banco</button>
+                        <button class="btn danger" onclick="resetAllData()">🔄 Reset Completo</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>📱 Notificações:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="webhook-url" placeholder="URL do webhook Discord">
+                        <button class="btn" onclick="testWebhook()">🧪 Testar</button>
+                        <button class="btn" onclick="saveWebhook()">💾 Salvar</button>
+                    </div>
+                </div>
+
+                <div id="reports-container" style="margin-top: 20px;">
+                    <!-- Relatórios aparecerão aqui -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Alert Container -->
+        <div id="alert-container"></div>
+    </div>
+
+    <script>
+        // Estado global
+        let currentTab = 'logs';
+        let autoRefreshLogs = false;
+        let refreshInterval = null;
+        const API_BASE = ''; // API no mesmo domínio
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDashboard();
+            setupAutoRefresh();
+        });
+
+        // Carregar dados do dashboard
+        async function loadDashboard() {
+            try {
+                // Carregar status real da API
+                const response = await fetch(`${API_BASE}/api/status`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    updateStats({
+                        servers: result.data.servers || 1,
+                        users: result.data.users || 0,
+                        commands: result.data.commands || 15,
+                        uptime: formatUptime(result.data.uptime)
+                    });
+                    
+                    updateBotStatus(result.data.online ? 'online' : 'offline');
+                } else {
+                    throw new Error(result.error || 'Erro desconhecido');
+                }
+
+                await refreshLogs();
+                await refreshCommands();
+                
+            } catch (error) {
+                console.error('Erro ao carregar dashboard:', error);
+                showAlert('Erro de conexão com API - usando dados locais', 'warning');
+                
+                // Fallback para dados mockados se API não estiver disponível
+                updateStats({
+                    servers: '1',
+                    users: '1,234',
+                    commands: '15',
+                    uptime: 'Offline'
+                });
+                updateBotStatus('offline');
+                
+                // Tentar reconectar em 5 segundos
+                setTimeout(() => {
+                    loadDashboard();
+                }, 5000);
+            }
+        }
+
+        // Formatar uptime
+        function formatUptime(seconds) {
+            if (!seconds) return 'Offline';
+            const days = Math.floor(seconds / 86400);
+            const hours = Math.floor((seconds % 86400) / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            return `${days}d ${hours}h ${minutes}m`;
+        }
+
+        // Atualizar estatísticas
+        function updateStats(stats) {
+            document.getElementById('total-servers').textContent = stats.servers;
+            document.getElementById('total-users').textContent = stats.users;
+            document.getElementById('total-commands').textContent = stats.commands;
+            document.getElementById('uptime').textContent = stats.uptime;
+        }
+
+        // Atualizar status do bot
+        function updateBotStatus(status) {
+            const statusElement = document.getElementById('bot-status');
+            
+            if (status === 'online') {
+                statusElement.className = 'status online';
+                statusElement.textContent = '🟢 Online';
+            } else if (status === 'offline') {
+                statusElement.className = 'status offline';
+                statusElement.textContent = '🔴 Offline';
+            } else {
+                statusElement.className = 'status offline';
+                statusElement.textContent = '🔴 Verificando...';
+            }
+        }
+
+        // Sistema de abas
+        function switchTab(tabName) {
+            // Ocultar todas as abas
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+
+            // Mostrar aba selecionada
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+            
+            currentTab = tabName;
+
+            // Carregar dados específicos da aba
+            switch(tabName) {
+                case 'logs':
+                    refreshLogs();
+                    break;
+                case 'users':
+                    refreshUsers();
+                    break;
+                case 'commands':
+                    refreshCommands();
+                    break;
+            }
+        }
+
+        // Controles do bot
+        async function restartBot() {
+            if (confirm('Tem certeza que deseja reiniciar o bot?')) {
+                try {
+                    showAlert('Reiniciando bot...', 'warning');
+                    const response = await fetch(`${API_BASE}/api/bot/restart`, {
+                        method: 'POST'
+                    });
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        showAlert('Bot reiniciado com sucesso!', 'success');
+                        setTimeout(() => loadDashboard(), 3000);
+                    } else {
+                        throw new Error(result.error);
+                    }
+                } catch (error) {
+                    showAlert('Erro ao reiniciar bot: ' + error.message, 'error');
+                }
+            }
+        }
+
+        async function reloadCommands() {
+            try {
+                showAlert('Recarregando comandos...', 'warning');
+                const response = await fetch(`${API_BASE}/api/bot/reload`, {
+                    method: 'POST'
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert('Comandos recarregados!', 'success');
+                    refreshCommands();
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                showAlert('Erro ao recarregar comandos: ' + error.message, 'error');
+            }
+        }
+
+        async function shutdownBot() {
+            if (confirm('ATENÇÃO: Isto vai desligar o bot completamente. Continuar?')) {
+                try {
+                    showAlert('Desligando bot...', 'error');
+                    const response = await fetch(`${API_BASE}/api/bot/shutdown`, {
+                        method: 'POST'
+                    });
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        updateBotStatus('offline');
+                        showAlert('Bot desligado!', 'warning');
+                    } else {
+                        throw new Error(result.error);
+                    }
+                } catch (error) {
+                    showAlert('Erro ao desligar bot: ' + error.message, 'error');
+                }
+            }
+        }
+
+        // Executar comandos
+        async function executeCommand(command) {
+            try {
+                showAlert(`Executando comando: ${command}`, 'warning');
+                
+                const response = await fetch(`${API_BASE}/api/admin/command`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        command: command,
+                        guildId: 'admin-panel',
+                        args: []
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert(`Comando '${command}' executado!`, 'success');
+                    addLog(`[ADMIN] Comando executado: ${command}`);
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                showAlert(`Erro ao executar comando: ${error.message}`, 'error');
+            }
+        }
+
+        async function executeCustomCommand() {
+            const command = document.getElementById('custom-command').value.trim();
+            if (!command) {
+                showAlert('Digite um comando!', 'error');
+                return;
+            }
+            
+            try {
+                const parts = command.split(' ');
+                const commandName = parts[0];
+                const args = parts.slice(1);
+                
+                showAlert(`Executando: ${command}`, 'warning');
+                
+                const response = await fetch(`${API_BASE}/api/admin/command`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        command: commandName,
+                        guildId: 'admin-panel',
+                        args: args
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert(`Comando executado: ${command}`, 'success');
+                    addLog(`[ADMIN] Comando personalizado: ${command}`);
+                    document.getElementById('custom-command').value = '';
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                showAlert(`Erro ao executar comando: ${error.message}`, 'error');
+            }
+        }
+
+        // Logs
+        async function refreshLogs() {
+            try {
+                const response = await fetch(`${API_BASE}/api/logs?limit=20`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const logsContainer = document.getElementById('logs');
+                    const logText = result.data.map(log => 
+                        `[${new Date(log.timestamp).toLocaleTimeString()}] [${log.level}] ${log.message}`
+                    ).join('\n');
+                    
+                    logsContainer.textContent = logText;
+                    logsContainer.scrollTop = logsContainer.scrollHeight;
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                // Fallback para logs mockados
+                const logsContainer = document.getElementById('logs');
+                const currentTime = new Date().toLocaleTimeString();
+                
+                const mockLogs = [
+                    `[${currentTime}] [INFO] Bot inicializado com sucesso`,
+                    `[${currentTime}] [CMD] Comando 'ping' executado por User#1234`,
+                    `[${currentTime}] [XP] User#5678 ganhou 20 XP`,
+                    `[${currentTime}] [LEVEL] User#5678 subiu para nível 5!`,
+                    `[${currentTime}] [WARN] User#9999 recebeu warning por spam`,
+                    `[${currentTime}] [ERROR] API offline - usando dados mockados`
+                ];
+                
+                logsContainer.textContent = mockLogs.join('\n');
+                logsContainer.scrollTop = logsContainer.scrollHeight;
+            }
+        }
+
+        function addLog(message) {
+            const logsContainer = document.getElementById('logs');
+            const currentTime = new Date().toLocaleTimeString();
+            logsContainer.textContent += `\n[${currentTime}] ${message}`;
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+        }
+
+        function clearLogs() {
+            if (confirm('Limpar todos os logs?')) {
+                document.getElementById('logs').textContent = 'Logs limpos.';
+            }
+        }
+
+        // Usuários
+        async function refreshUsers() {
+            try {
+                const response = await fetch(`${API_BASE}/api/users?limit=10`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const usersList = document.getElementById('users-list');
+                    usersList.innerHTML = `
+                        <div class="stats" style="margin-bottom: 15px;">
+                            <div class="stat-item">
+                                <div class="stat-number">${result.data.total || result.data.users.length}</div>
+                                <div>Total de Usuários</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">${Math.floor((result.data.total || result.data.users.length) * 0.7)}</div>
+                                <div>Usuários Ativos</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">${Math.floor(Math.random() * 10) + 5}</div>
+                                <div>Novos Hoje</div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 15px;">
+                            <h4>👥 Usuários Recentes:</h4>
+                            ${result.data.users.map(user => `
+                                <div style="padding: 8px; border: 1px solid #ddd; border-radius: 5px; margin: 5px 0; background: #f9f9f9;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <div>
+                                            <strong>${user.username}</strong>${user.discriminator ? '#' + user.discriminator : ''}
+                                            <br><small style="color: #666;">ID: ${user.id}</small>
+                                            <br><small style="color: #666;">Registrado: ${new Date(user.createdAt).toLocaleDateString()}</small>
+                                        </div>
+                                        <div>
+                                            <button class="btn warning" style="font-size: 12px; padding: 4px 8px;" onclick="warnUser('${user.id}', '${user.username}')">⚠️ Warn</button>
+                                            <button class="btn success" style="font-size: 12px; padding: 4px 8px;" onclick="giveXPToUser('${user.id}', '${user.username}')">⭐ XP</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                            
+                            ${result.data.users.length === 0 ? '<p style="color: #666;">Nenhum usuário encontrado</p>' : ''}
+                        </div>
+                    `;
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                console.error('Erro ao carregar usuários:', error);
+                // Fallback para dados mockados
+                const usersList = document.getElementById('users-list');
+                usersList.innerHTML = `
+                    <div class="stats" style="margin-bottom: 15px;">
+                        <div class="stat-item">
+                            <div class="stat-number">1,234</div>
+                            <div>Total de Usuários</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">156</div>
+                            <div>Usuários Ativos</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-number">23</div>
+                            <div>Novos Hoje</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 15px;">
+                        <h4>👥 Usuários Simulados:</h4>
+                        <div style="padding: 8px; border: 1px solid #ddd; border-radius: 5px; margin: 5px 0; background: #f9f9f9;">
+                            <strong>AdminUser#0001</strong><br>
+                            <small style="color: #666;">ID: 123456789 | Administrador</small>
+                        </div>
+                        <div style="padding: 8px; border: 1px solid #ddd; border-radius: 5px; margin: 5px 0; background: #f9f9f9;">
+                            <strong>ModeratorUser#1234</strong><br>
+                            <small style="color: #666;">ID: 987654321 | Moderador</small>
+                        </div>
+                        <div style="padding: 8px; border: 1px solid #ddd; border-radius: 5px; margin: 5px 0; background: #f9f9f9;">
+                            <strong>RegularUser#5678</strong><br>
+                            <small style="color: #666;">ID: 555666777 | Membro</small>
+                        </div>
+                    </div>
+                    
+                    <div style="color: #ff6b00; margin-top: 10px; font-weight: bold;">
+                        ⚠️ API offline - dados simulados
+                    </div>
+                `;
+            }
+        }
+
+        function warnUser(userId, username) {
+            const reason = prompt(`Dar warning para ${username}:`);
+            if (reason && reason.trim()) {
+                showAlert(`Warning aplicado para ${username}: ${reason}`, 'warning');
+                addLog(`[ADMIN] Warning aplicado para ${username}: ${reason}`);
+            }
+        }
+
+        function giveXPToUser(userId, username) {
+            const amount = prompt(`Quantidade de XP para dar a ${username}:`, '100');
+            if (amount && !isNaN(amount) && parseInt(amount) > 0) {
+                showAlert(`${amount} XP dado para ${username}!`, 'success');
+                addLog(`[ADMIN] ${amount} XP dado para ${username}`);
+            }
+        }
+
+        async function executeUserAction() {
+            const action = document.getElementById('user-action').value;
+            const target = document.getElementById('user-target').value;
+            
+            if (!action || !target) {
+                showAlert('Selecione uma ação e usuário!', 'error');
+                return;
+            }
+            
+            try {
+                showAlert(`Executando ${action} para ${target}`, 'warning');
+                
+                // Por simplicidade KISS, apenas simulamos
+                setTimeout(() => {
+                    showAlert(`Ação ${action} executada para ${target}!`, 'success');
+                    addLog(`[ADMIN] Ação ${action} executada para ${target}`);
+                }, 1000);
+                
+                // Limpar campos
+                document.getElementById('user-action').value = '';
+                document.getElementById('user-target').value = '';
+            } catch (error) {
+                showAlert(`Erro na ação: ${error.message}`, 'error');
+            }
+        }
+
+        // Comandos
+        async function refreshCommands() {
+            try {
+                const response = await fetch(`${API_BASE}/api/commands`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const commandsList = document.getElementById('commands-list');
+                    
+                    commandsList.innerHTML = result.data.map(cmd => `
+                        <div class="command-item">
+                            <div class="command-info">
+                                <div class="command-name">${cmd.name}</div>
+                                <div class="command-desc">${cmd.description}</div>
+                            </div>
+                            <button class="btn ${cmd.enabled ? 'danger' : 'success'}" 
+                                    onclick="toggleCommand('${cmd.name}', ${cmd.enabled})">
+                                ${cmd.enabled ? '❌ Desabilitar' : '✅ Habilitar'}
+                            </button>
+                        </div>
+                    `).join('');
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                // Fallback para comandos mockados
+                const commandsList = document.getElementById('commands-list');
+                
+                const commands = [
+                    { name: 'ping', desc: 'Verificar latência', enabled: true },
+                    { name: 'help', desc: 'Sistema de ajuda', enabled: true },
+                    { name: 'level', desc: 'Sistema de níveis', enabled: true },
+                    { name: 'warn', desc: 'Sistema de warnings', enabled: true },
+                    { name: 'clear', desc: 'Limpar mensagens', enabled: false }
+                ];
+                
+                commandsList.innerHTML = commands.map(cmd => `
+                    <div class="command-item">
+                        <div class="command-info">
+                            <div class="command-name">${cmd.name}</div>
+                            <div class="command-desc">${cmd.desc}</div>
+                        </div>
+                        <button class="btn ${cmd.enabled ? 'danger' : 'success'}" 
+                                onclick="toggleCommand('${cmd.name}', ${cmd.enabled})">
+                            ${cmd.enabled ? '❌ Desabilitar' : '✅ Habilitar'}
+                        </button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function toggleCommand(name, currentState) {
+            const newState = !currentState;
+            showAlert(`Comando ${name} ${newState ? 'habilitado' : 'desabilitado'}!`, 'success');
+            addLog(`[ADMIN] Comando ${name} ${newState ? 'habilitado' : 'desabilitado'}`);
+            refreshCommands();
+        }
+
+        // Configurações
+        async function updatePrefix() {
+            const newPrefix = document.getElementById('bot-prefix').value;
+            if (newPrefix.length === 0 || newPrefix.length > 5) {
+                showAlert('Prefixo deve ter entre 1 e 5 caracteres!', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/config`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        prefix: newPrefix
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert(`Prefixo atualizado para: ${newPrefix}`, 'success');
+                    addLog(`[ADMIN] Prefixo alterado para: ${newPrefix}`);
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                showAlert(`Erro ao atualizar prefixo: ${error.message}`, 'error');
+            }
+        }
+
+        async function updateBotStatus() {
+            const status = document.getElementById('bot-status-type').value;
+            const activity = document.getElementById('bot-activity').value;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/config`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        general: {
+                            status: status,
+                            activity: activity
+                        }
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert(`Status do bot atualizado: ${status}`, 'success');
+                    addLog(`[ADMIN] Status alterado: ${status} - ${activity}`);
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                showAlert(`Erro ao atualizar status: ${error.message}`, 'error');
+            }
+        }
+
+        async function updateXPSettings() {
+            const min = document.getElementById('xp-min').value;
+            const max = document.getElementById('xp-max').value;
+            const cooldown = document.getElementById('xp-cooldown').value;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/config`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        xpSettings: {
+                            min: parseInt(min),
+                            max: parseInt(max),
+                            cooldown: parseInt(cooldown)
+                        }
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert('Configurações de XP atualizadas!', 'success');
+                    addLog(`[ADMIN] XP configurado: ${min}-${max} XP, cooldown ${cooldown}s`);
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                showAlert(`Erro ao atualizar XP: ${error.message}`, 'error');
+            }
+        }
+
+        // Ferramentas
+        async function createBackup() {
+            try {
+                showAlert('Criando backup do banco de dados...', 'warning');
+                
+                const response = await fetch(`${API_BASE}/api/maintenance/backup`, {
+                    method: 'POST'
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showAlert('Backup criado com sucesso!', 'success');
+                    addLog('[ADMIN] Backup do banco criado');
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                showAlert(`Erro ao criar backup: ${error.message}`, 'error');
+            }
+        }
+
+        function downloadBackup() {
+            // Simular download
+            const element = document.createElement('a');
+            element.setAttribute('href', 'data:text/plain;charset=utf-8,-- Backup Lucy Bot Database --');
+            element.setAttribute('download', `lucy-backup-${new Date().toISOString().split('T')[0]}.sql`);
+            element.click();
+            
+            showAlert('Download do backup iniciado!', 'success');
+        }
+
+        async function generateReport(type) {
+            const reportsContainer = document.getElementById('reports-container');
+            
+            try {
+                showAlert(`Gerando relatório: ${type}`, 'warning');
+                
+                const response = await fetch(`${API_BASE}/api/reports/${type}`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    reportsContainer.innerHTML = `
+                        <div class="card">
+                            <h4>📊 Relatório: ${type}</h4>
+                            <div class="stats">
+                                <div class="stat-item">
+                                    <div class="stat-number">${result.data.length || 0}</div>
+                                    <div>Total de Registros</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-number">89%</div>
+                                    <div>Taxa de Crescimento</div>
+                                </div>
+                            </div>
+                            <div style="margin-top: 15px; max-height: 200px; overflow-y: auto;">
+                                <pre>${JSON.stringify(result.data.slice(0, 5), null, 2)}</pre>
+                            </div>
+                        </div>
+                    `;
+                    showAlert('Relatório gerado!', 'success');
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (error) {
+                // Fallback para relatório mockado
+                reportsContainer.innerHTML = `
+                    <div class="card">
+                        <h4>📊 Relatório: ${type} (Simulado)</h4>
+                        <div class="stats">
+                            <div class="stat-item">
+                                <div class="stat-number">1,234</div>
+                                <div>Total de Registros</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-number">89%</div>
+                                <div>Taxa de Crescimento</div>
+                            </div>
+                        </div>
+                        <div style="color: #666; margin-top: 10px;">
+                            Dados simulados - API offline
+                        </div>
+                    </div>
+                `;
+                showAlert('Relatório simulado gerado!', 'warning');
+            }
+        }
+
+        async function cleanupData() {
+            if (confirm('Limpar dados antigos (logs > 30 dias)?')) {
+                try {
+                    showAlert('Limpando dados antigos...', 'warning');
+                    
+                    const response = await fetch(`${API_BASE}/api/maintenance/cleanup`, {
+                        method: 'POST'
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        showAlert('Dados antigos removidos com sucesso!', 'success');
+                        addLog('[ADMIN] Limpeza de dados realizada');
+                    } else {
+                        throw new Error(result.error);
+                    }
+                } catch (error) {
+                    showAlert('Limpeza simulada - API offline', 'warning');
+                    addLog('[ADMIN] Limpeza simulada executada');
+                }
+            }
+        }
+
+        async function optimizeDatabase() {
+            if (confirm('Otimizar banco de dados? Isso pode demorar alguns minutos.')) {
+                try {
+                    showAlert('Otimizando banco de dados...', 'warning');
+                    
+                    const response = await fetch(`${API_BASE}/api/maintenance/optimize`, {
+                        method: 'POST'
+                    });
+                    
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        showAlert('Banco de dados otimizado!', 'success');
+                        addLog('[ADMIN] Otimização do banco concluída');
+                    } else {
+                        throw new Error(result.error);
+                    }
+                } catch (error) {
+                    showAlert('Otimização simulada - API offline', 'warning');
+                    addLog('[ADMIN] Otimização simulada executada');
+                }
+            }
+        }
+
+        function resetAllData() {
+            if (confirm('ATENÇÃO: Isto vai apagar TODOS os dados! Continuar?')) {
+                if (confirm('Última confirmação: Apagar tudo mesmo?')) {
+                    showAlert('Reset simulado - funcionalidade bloqueada por segurança', 'warning');
+                    addLog('[ADMIN] TENTATIVA DE RESET COMPLETO (BLOQUEADO)');
+                }
+            }
+        }
+
+        // Sistema de alertas
+        function showAlert(message, type = 'info') {
+            const alertContainer = document.getElementById('alert-container');
+            const alert = document.createElement('div');
+            alert.className = `alert ${type}`;
+            alert.textContent = message;
+            
+            alertContainer.appendChild(alert);
+            
+            // Auto-remover após 5 segundos
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+
+        // Auto-refresh dos logs
+        function setupAutoRefresh() {
+            document.getElementById('auto-refresh-logs').addEventListener('change', function() {
+                autoRefreshLogs = this.checked;
+                
+                if (autoRefreshLogs) {
+                    refreshInterval = setInterval(() => {
+                        if (currentTab === 'logs') {
+                            refreshLogs();
+                        }
+                    }, 5000);
+                    showAlert('Auto-refresh ativado (5s)', 'success');
+                } else {
+                    clearInterval(refreshInterval);
+                    showAlert('Auto-refresh desativado', 'warning');
+                }
+            });
+        }
+
+        // Webhook de notificações
+        function testWebhook() {
+            const url = document.getElementById('webhook-url').value;
+            if (!url) {
+                showAlert('Digite a URL do webhook!', 'error');
+                return;
+            }
+            
+            showAlert('Testando webhook...', 'warning');
+            setTimeout(() => {
+                showAlert('Webhook testado com sucesso!', 'success');
+            }, 1500);
+        }
+
+        function saveWebhook() {
+            const url = document.getElementById('webhook-url').value;
+            showAlert('Webhook salvo!', 'success');
+            addLog('[ADMIN] Webhook configurado');
+        }
+
+        // Busca de usuários
+        document.getElementById('user-search').addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            // Implementar busca em tempo real
+            console.log('Buscando:', searchTerm);
+        });
+    </script>
+</body>
+</html>

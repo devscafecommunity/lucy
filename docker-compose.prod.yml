@@ -1,0 +1,96 @@
+# Docker Compose para Produção - Metodologia KISS
+version: '3.8'
+
+networks:
+  lucy-prod-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+services:
+  # Banco PostgreSQL - Produção
+  postgres:
+    image: postgres:15-alpine
+    container_name: lucy-postgres-prod
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-lucydb}
+      POSTGRES_USER: ${POSTGRES_USER:-lucy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    ports:
+      - "127.0.0.1:5432:5432"  # Bind apenas no localhost para segurança
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d
+    networks:
+      - lucy-prod-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lucy} -d ${POSTGRES_DB:-lucydb}"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+        reservations:
+          memory: 256M
+          cpus: '0.25'
+
+  # Bot Discord - Produção
+  bot:
+    build: 
+      context: .
+      target: production
+    image: lucy-bot:latest
+    container_name: lucy-bot-prod
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-lucy}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lucydb}
+      - DATABASE_DIRECT_URL=postgresql://${POSTGRES_USER:-lucy}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lucydb}
+      - NODE_ENV=production
+      - ENABLE_ADMIN_PANEL=${ENABLE_ADMIN_PANEL:-true}
+      - API_PORT=3001
+      - DISCORD_TOKEN=${DISCORD_TOKEN}
+      - PREFIX=${PREFIX:-l~}
+    ports:
+      - "127.0.0.1:3050:3050"  # API apenas no localhost
+    networks:
+      - lucy-prod-network
+    volumes:
+      - ./logs:/app/logs:rw
+      - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.exit(0)"]  # Healthcheck simplificado para produção
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  postgres_prod_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${POSTGRES_DATA_PATH:-./data/postgres}
