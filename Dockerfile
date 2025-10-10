@@ -1,8 +1,8 @@
 # Multi-stage Dockerfile para Produção - Metodologia KISS
-FROM node:18-alpine AS base
+FROM node:22-alpine AS base
 
-# Instalar dependências do sistema
-RUN apk add --no-cache openssl
+# Instalar dependências do sistema incluindo Python para isolated-vm
+RUN apk add --no-cache openssl python3 make g++
 
 WORKDIR /app
 
@@ -18,7 +18,7 @@ RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 RUN npx prisma generate
 
 # Stage de produção
-FROM node:18-alpine AS production
+FROM node:22-alpine AS production
 
 # Instalar apenas dependências de runtime
 RUN apk add --no-cache openssl dumb-init

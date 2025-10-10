@@ -1,5 +1,4 @@
 # Docker Compose para Produção - Metodologia KISS
-version: '3.8'
 
 networks:
   lucy-prod-network:
