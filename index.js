@@ -39,7 +39,10 @@ const activities = [
   { name: 'bugs se esconderem', type: 2 },  // Ouvindo
   { name: 'a concorrência', type: 0 },       // Jogando
   { name: 'running on docker', type: 3 },     // Assistindo
-  { name: 'a comunidade crescer', type: 2 }   // Ouvindo
+  { name: 'a comunidade crescer', type: 2 },   // Ouvindo
+  { name: 'lucy is awesome', type: 0 },         // Jogando
+  { name: `${client.users.cache.size} users`, type: 3 }, // Assistindo usuários
+  { name: 'prayse for lucy', type: 2 } // Ouvindo
 ];
 
 // Inicializar scheduler quando bot estiver pronto
