@@ -1,7 +1,7 @@
 # Lucy Bot - Makefile para Deploy Simplificado
 # Metodologia KISS: Comandos simples e diretos
 
-.PHONY: help dev prod build clean:
+.PHONY: help dev prod build clean
 	@echo "🧹 Limpeza completa do ambiente..."
 	docker-compose -f $(COMPOSE_DEV) down -v --remove-orphans 2>/dev/null || true
 	docker-compose -f $(COMPOSE_PROD) down -v --remove-orphans 2>/dev/null || true
