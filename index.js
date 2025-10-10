@@ -29,9 +29,28 @@ let bugHuntScheduler;
 // Carregar eventos (KISS: um handler para todos os eventos)
 loadEvents(client);
 
+// Lista de atividades simples
+const activities = [
+  { name: 'l~help | Lucy Bot', type: 0 }, // Jogando
+  { name: 'docker compose up', type: 3 }, // Assistindo
+  { name: 'a vida passar', type: 2 },      // Ouvindo
+  { name: 'café e código', type: 0 },      // Jogando
+  { name: 'o mercado de ações', type: 3 },   // Assistindo
+  { name: 'bugs se esconderem', type: 2 },  // Ouvindo
+  { name: 'a concorrência', type: 0 },       // Jogando
+  { name: 'running on docker', type: 3 },     // Assistindo
+  { name: 'a comunidade crescer', type: 2 }   // Ouvindo
+];
+
 // Inicializar scheduler quando bot estiver pronto
 client.once('clientReady', () => {
   console.log(`✅ ${client.user.tag} está online!`);
+
+  // Definir um uma atividade aleatória a cada 10 minutos
+  setInterval(() => {
+    const activity = activities[Math.floor(Math.random() * activities.length)];
+    client.user.setActivity(activity);
+  }, 10 * 60 * 1000);
   
   // Iniciar Bug Hunt Scheduler
   bugHuntScheduler = new BugHuntScheduler(client);

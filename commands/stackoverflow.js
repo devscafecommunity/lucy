@@ -13,13 +13,13 @@ module.exports = {
           embeds: [{
             title: '🔍 Stack Overflow Search',
             description: '**Como usar:**\n' +
-                        '`!stackoverflow <termo de busca>` - Pesquisar perguntas\n' +
-                        '`!stackoverflow tag:<tag> <termo>` - Filtrar por tag\n' +
-                        '`!stackoverflow answered <termo>` - Apenas com respostas aceitas\n\n' +
+                        '`l~stackoverflow <termo de busca>` - Pesquisar perguntas\n' +
+                        '`l~stackoverflow tag:<tag> <termo>` - Filtrar por tag\n' +
+                        '`l~stackoverflow answered <termo>` - Apenas com respostas aceitas\n\n' +
                         '**Exemplos:**\n' +
-                        '`!stackoverflow python remove duplicates list`\n' +
-                        '`!stackoverflow tag:javascript async await`\n' +
-                        '`!stackoverflow answered react hooks`',
+                        '`l~stackoverflow python remove duplicates list`\n' +
+                        '`l~stackoverflow tag:javascript async await`\n' +
+                        '`l~stackoverflow answered react hooks`',
             color: 0xf48024,
             thumbnail: { url: 'https://cdn.sstatic.net/Sites/stackoverflow/Img/apple-touch-icon.png' },
             footer: { text: 'Powered by Stack Overflow API' }

@@ -13,13 +13,13 @@ module.exports = {
           embeds: [{
             title: '🔍 GitHub Search',
             description: '**Como usar:**\n' +
-                        '`!github <termo de busca>` - Pesquisar repositórios\n' +
-                        '`!github repo <nome>` - Buscar repositório específico\n' +
-                        '`!github user/<username>/<repo>` - Repositório específico\n\n' +
+                        '`l~github <termo de busca>` - Pesquisar repositórios\n' +
+                        '`l~github repo <nome>` - Buscar repositório específico\n' +
+                        '`l~github user/<username>/<repo>` - Repositório específico\n\n' +
                         '**Exemplos:**\n' +
-                        '`!github javascript discord bot`\n' +
-                        '`!github repo discord.js`\n' +
-                        '`!github discordjs/discord.js`',
+                        '`l~github javascript discord bot`\n' +
+                        '`l~github repo discord.js`\n' +
+                        '`l~github discordjs/discord.js`',
             color: 0x24292e,
             footer: { text: 'Powered by GitHub API' }
           }]
