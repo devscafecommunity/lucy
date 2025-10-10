@@ -1,8 +1,6 @@
 # Docker Compose para Produção - Metodologia KISS
 
-# Usar rede padrão do Docker para máxima compatibilidade
 services:
-  # Banco PostgreSQL - Produção
   postgres:
     image: postgres:15-alpine
     container_name: lucy-postgres-prod
@@ -13,12 +11,13 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-lucy}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+      # Adicionar variável para ignorar inicialização se dados existirem
+      PGDATA: /var/lib/postgresql/data/pgdata
     ports:
-      - "0.0.0.0:5432:5432"  # Bind apenas no localhost para segurança
+      - "0.0.0.0:5432:5432"
     volumes:
       - postgres_prod_data:/var/lib/postgresql/data
       - ./docker/postgres/init:/docker-entrypoint-initdb.d
-      - ./docker/postgres/pg_hba.conf:/var/lib/postgresql/data/pg_hba.conf
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lucy} -d ${POSTGRES_DB:-lucydb}"]
       interval: 30s
@@ -31,7 +30,7 @@ services:
           memory: 512M
           cpus: '0.5'
 
-  # Bot Discord - Produção
+  # Bot Discord - Produção (manter igual)
   bot:
     build: 
       context: .
@@ -43,20 +42,20 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-lucy}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lucydb}
-      - DATABASE_DIRECT_URL=postgresql://${POSTGRES_USER:-lucy}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lucydb}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-lucy}:${POSTGRES_PASSWORD}@homelab.op:5432/${POSTGRES_DB:-lucydb}
+      - DATABASE_DIRECT_URL=postgresql://${POSTGRES_USER:-lucy}:${POSTGRES_PASSWORD}@homelab.op:5432/${POSTGRES_DB:-lucydb}
       - NODE_ENV=production
       - ENABLE_ADMIN_PANEL=${ENABLE_ADMIN_PANEL:-true}
       - API_PORT=3050
       - DISCORD_TOKEN=${DISCORD_TOKEN}
       - PREFIX=${PREFIX:-l~}
     ports:
-      - "0.0.0.0:3050:3050"  # API acessível em todas as interfaces
+      - "0.0.0.0:3050:3050"
     volumes:
       - ./logs:/app/logs:rw
       - /etc/localtime:/etc/localtime:ro
     healthcheck:
-      test: ["CMD", "node", "-e", "process.exit(0)"]  # Healthcheck simplificado para produção
+      test: ["CMD", "node", "-e", "process.exit(0)"]
       interval: 30s
       timeout: 10s
       retries: 3
