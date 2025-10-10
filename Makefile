@@ -63,6 +63,8 @@ prod:
 	docker-compose -f $(COMPOSE_PROD) build --no-cache bot
 	@echo "🛑 Parando containers existentes..."
 	docker-compose -f $(COMPOSE_PROD) down || true
+	@echo "🧹 Limpando redes órfãs..."
+	docker network prune -f || true
 	@echo "🗄️ Iniciando banco de dados..."
 	docker-compose -f $(COMPOSE_PROD) up -d postgres
 	@echo "⏳ Aguardando banco ficar pronto..."
