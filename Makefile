@@ -1,7 +1,25 @@
 # Lucy Bot - Makefile para Deploy Simplificado
 # Metodologia KISS: Comandos simples e diretos
 
-.PHONY: help dev prod build deploy status logs restart stop clean backup
+.PHONY: help dev prod build clean:
+	@echo "🧹 Limpeza completa do ambiente..."
+	docker-compose -f $(COMPOSE_DEV) down -v --remove-orphans 2>/dev/null || true
+	docker-compose -f $(COMPOSE_PROD) down -v --remove-orphans 2>/dev/null || true
+	docker system prune -f
+	docker volume prune -f
+	@echo "✅ Limpeza concluída!"
+
+# Comando de emergência para resetar completamente
+reset:
+	@echo "🆘 Reset de emergência - removendo TUDO..."
+	docker stop $$(docker ps -aq) 2>/dev/null || true
+	docker rm $$(docker ps -aq) 2>/dev/null || true
+	docker volume rm $$(docker volume ls -q | grep lucy) 2>/dev/null || true
+	docker network rm $$(docker network ls -q | grep lucy) 2>/dev/null || true
+	docker system prune -af
+	@echo "✅ Reset completo concluído!"
+
+# === Aliases Convenientes ===atus logs restart stop clean backup
 
 # Variáveis
 COMPOSE_DEV = docker-compose.yml
