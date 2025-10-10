@@ -124,14 +124,21 @@ module.exports = {
     }
     
     // Verificar cooldown (1 hora)
-    const lastMod = await prisma.$queryRaw`
-      SELECT "createdAt" FROM bug_hunt_modifications 
-      WHERE "userId" = ${message.author.id} AND "guildId" = ${message.guild.id}
-      ORDER BY "createdAt" DESC LIMIT 1
-    `;
+    const lastMod = await prisma.bugHuntModification.findFirst({
+      where: {
+        userId: message.author.id,
+        guildId: message.guild.id
+      },
+      orderBy: {
+        createdAt: 'desc'
+      },
+      select: {
+        createdAt: true
+      }
+    });
     
-    if (lastMod.length > 0) {
-      const lastTime = new Date(lastMod[0].createdAt);
+    if (lastMod) {
+      const lastTime = new Date(lastMod.createdAt);
       const now = new Date();
       const timeDiff = now - lastTime;
       const hourInMs = 60 * 60 * 1000;
@@ -148,16 +155,22 @@ module.exports = {
       return message.reply('❌ Nenhum desafio ativo no momento!');
     }
     
-    // Verificar se o desafio ainda está ativo
-    if (new Date() > new Date(currentChallenge.deadline)) {
+    // Verificar se o desafio ainda está ativo (24h após criação)
+    const deadline = new Date(currentChallenge.createdAt);
+    deadline.setHours(deadline.getHours() + 24);
+    if (new Date() > deadline) {
       return message.reply('❌ Desafio expirado! Aguarde o próximo.');
     }
     
     // Registrar modificação
-    await prisma.$executeRaw`
-      INSERT INTO bug_hunt_modifications ("challengeId", "userId", "guildId", code, "createdAt")
-      VALUES (${currentChallenge.id}, ${message.author.id}, ${message.guild.id}, ${newCode}, NOW())
-    `;
+    await prisma.bugHuntModification.create({
+      data: {
+        challengeId: currentChallenge.id,
+        userId: message.author.id,
+        guildId: message.guild.id,
+        code: newCode
+      }
+    });
     
     // Atualizar código atual do desafio
     await this.updateChallengeCode(currentChallenge, prisma);
@@ -173,13 +186,18 @@ module.exports = {
     }
     
     // Buscar modificações recentes
-    const modifications = await prisma.$queryRaw`
-      SELECT m.*, 'Usuário' as username FROM bug_hunt_modifications m
-      WHERE m."challengeId" = ${currentChallenge.id} AND m."guildId" = ${message.guild.id}
-      ORDER BY m."createdAt" DESC LIMIT 10
-    `;
+    const modifications = await prisma.bugHuntModification.findMany({
+      where: {
+        challengeId: currentChallenge.id,
+        guildId: message.guild.id
+      },
+      orderBy: {
+        createdAt: 'desc'
+      },
+      take: 10
+    });
     
-    const codeLines = currentChallenge.current_code.split('\n');
+    const codeLines = currentChallenge.buggyCode.split('\n');
     const numberedCode = codeLines.map((line, index) => 
       `${(index + 1).toString().padStart(2, ' ')} | ${line}`
     ).join('\n');
@@ -187,7 +205,7 @@ module.exports = {
     let modHistory = '';
     if (modifications.length > 0) {
       modHistory = modifications.slice(0, 5).map(mod => 
-        `• **${mod.username || 'Usuário'}** alterou linha ${mod.line_number}`
+        `• **Usuário** fez uma modificação em <t:${Math.floor(new Date(mod.createdAt).getTime() / 1000)}:R>`
       ).join('\n');
     } else {
       modHistory = '• Nenhuma modificação ainda';
@@ -217,17 +235,39 @@ module.exports = {
   },
   
   async showRanking(message, prisma) {
-    // Buscar ranking de participação
-    const ranking = await prisma.$queryRaw`
-      SELECT m."userId", 'Usuário' as username, COUNT(*) as modifications,
-             SUM(CASE WHEN bh.success = true THEN 100 ELSE 0 END) as success_xp
-      FROM bug_hunt_modifications m
-      LEFT JOIN bug_hunt_challenges bh ON m."challengeId" = bh.id
-      WHERE m."guildId" = ${message.guild.id}
-      GROUP BY m."userId"
-      ORDER BY modifications DESC, success_xp DESC
-      LIMIT 10
-    `;
+    // Buscar ranking de participação - versão simplificada
+    const modifications = await prisma.bugHuntModification.findMany({
+      where: {
+        guildId: message.guild.id
+      },
+      select: {
+        userId: true,
+        success: true
+      }
+    });
+    
+    // Processar ranking manualmente
+    const userStats = {};
+    modifications.forEach(mod => {
+      if (!userStats[mod.userId]) {
+        userStats[mod.userId] = { modifications: 0, success_xp: 0 };
+      }
+      userStats[mod.userId].modifications++;
+      if (mod.success) {
+        userStats[mod.userId].success_xp += 100;
+      }
+    });
+    
+    // Converter para array e ordenar
+    const ranking = Object.entries(userStats)
+      .map(([userId, stats]) => ({
+        userId,
+        username: 'Usuário',
+        modifications: stats.modifications,
+        success_xp: stats.success_xp
+      }))
+      .sort((a, b) => b.modifications - a.modifications || b.success_xp - a.success_xp)
+      .slice(0, 10);
     
     if (ranking.length === 0) {
       return message.reply('📊 Ainda não há ranking disponível. Seja o primeiro a participar!');
@@ -287,16 +327,20 @@ module.exports = {
     deadline.setDate(deadline.getDate() + 1);
     deadline.setHours(0, 0, 0, 0); // Meia-noite do próximo dia
     
-    await prisma.$executeRaw`
-      INSERT INTO bug_hunt_challenges (
-        "guildId", "channelId", title, description, "buggyCode", "correctCode", 
-        "expectedOutput", hint, category, difficulty, "createdAt"
-      ) VALUES (
-        ${message.guild.id}, ${message.channel.id}, ${randomChallenge.title}, ${randomChallenge.description},
-        ${randomChallenge.baseCode}, ${randomChallenge.baseCode}, ${randomChallenge.expectedOutput},
-        ${randomChallenge.hints?.[0] || null}, ${'bug-fix'}, ${'medium'}, NOW()
-      )
-    `;
+    await prisma.bugHuntChallenge.create({
+      data: {
+        guildId: message.guild.id,
+        channelId: message.channel.id,
+        title: randomChallenge.title,
+        description: randomChallenge.description,
+        buggyCode: randomChallenge.baseCode,
+        correctCode: randomChallenge.baseCode, // Pode ser diferente se tiver versão corrigida
+        expectedOutput: randomChallenge.expectedOutput,
+        hint: randomChallenge.hints?.[0] || null,
+        category: 'bug-fix',
+        difficulty: 'medium'
+      }
+    });
     
     // Anunciar o novo desafio
     const embed = {
@@ -343,12 +387,26 @@ module.exports = {
       const result = await this.executeChallenge(challenge);
       
       // Buscar participantes
-      const participants = await prisma.$queryRaw`
-        SELECT DISTINCT "userId", COUNT(*) as modifications 
-        FROM bug_hunt_modifications 
-        WHERE "challengeId" = ${challenge.id} AND "guildId" = ${message.guild.id}
-        GROUP BY "userId"
-      `;
+      const participantData = await prisma.bugHuntModification.findMany({
+        where: {
+          challengeId: challenge.id,
+          guildId: message.guild.id
+        },
+        select: {
+          userId: true
+        }
+      });
+      
+      // Processar participantes únicos e contar modificações
+      const userCounts = {};
+      participantData.forEach(p => {
+        userCounts[p.userId] = (userCounts[p.userId] || 0) + 1;
+      });
+      
+      const participants = Object.entries(userCounts).map(([userId, count]) => ({
+        userId,
+        modifications: count
+      }));
       
       // Distribuir XP baseado no resultado
       let xpDistributed = 0;
@@ -379,11 +437,16 @@ module.exports = {
       }
       
       // Marcar como finalizado
-      await prisma.$executeRaw`
-        UPDATE bug_hunt_challenges 
-        SET "endedAt" = NOW(), success = ${result.success}, "resultMessage" = ${result.message}
-        WHERE id = ${challenge.id}
-      `;
+      await prisma.bugHuntChallenge.update({
+        where: {
+          id: challenge.id
+        },
+        data: {
+          endedAt: new Date(),
+          success: result.success,
+          resultMessage: result.message
+        }
+      });
       
       // Criar embed com resultado detalhado
       const embed = {
@@ -467,7 +530,7 @@ module.exports = {
       fields: [
         {
           name: '📝 Código Testado',
-          value: `\`\`\`javascript\n${challenge.current_code.substring(0, 500)}${challenge.current_code.length > 500 ? '...' : ''}\`\`\``,
+          value: `\`\`\`javascript\n${challenge.buggyCode.substring(0, 500)}${challenge.buggyCode.length > 500 ? '...' : ''}\`\`\``,
           inline: false
         }
       ],
@@ -482,7 +545,7 @@ module.exports = {
   async executeChallenge(challenge) {
     try {
       // Para código que usa document (browser), simular ambiente
-      if (challenge.current_code.includes('document.addEventListener')) {
+      if (challenge.buggyCode.includes('document.addEventListener')) {
         return this.executeChallengeBrowserSimulation(challenge);
       }
       
@@ -493,7 +556,7 @@ module.exports = {
       const context = await isolate.createContext();
       
       // Preparar código para execução
-      let codeToExecute = challenge.current_code;
+      let codeToExecute = challenge.buggyCode;
       
       // Capturar output usando uma abordagem mais segura
       let consoleOutput = [];
@@ -608,7 +671,7 @@ module.exports = {
       });
       
       // Executar código
-      vm.runInContext(challenge.current_code, context, {
+      vm.runInContext(challenge.buggyCode, context, {
         timeout: 3000,
         breakOnSigint: true
       });
@@ -669,7 +732,7 @@ module.exports = {
       });
       
       // Executar com timeout
-      const result = vm.runInContext(challenge.buggyCode || challenge.current_code, context, {
+      const result = vm.runInContext(challenge.buggyCode, context, {
         timeout: 5000,
         breakOnSigint: true
       });
