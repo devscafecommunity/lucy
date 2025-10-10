@@ -2,7 +2,7 @@
 const { getCommand, hasCommand } = require('../handlers/commands');
 const { logCommand } = require('../utils/database');
 const { giveXP } = require('../utils/xpSystem');
-const { handleBotMention } = require('../utils/mentionHandler');
+const { handleBotMention } = require('../utils/mentionReply');
 const builtinCommands = require('../commands/builtin');
 
 // Função para obter prefixo dinâmico
