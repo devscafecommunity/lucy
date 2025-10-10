@@ -20,10 +20,12 @@ module.exports = {
           return await this.showStatus(message, prisma);
         case 'rank':
           return await this.showRanking(message, prisma);
+        case 'test':
+          return await this.testCurrentCode(message, prisma);
         case 'admin':
           return await this.adminControls(message, args.slice(1), prisma);
-        case 'test':
-          // Comando oculto para testar execução sem esperar deadline
+        case 'debug':
+          // Comando oculto para debug
           if (message.member.permissions.has('MANAGE_GUILD')) {
             return await this.testExecution(message, prisma);
           }
@@ -66,6 +68,19 @@ module.exports = {
       }
     });
     
+    // Buscar a modificação mais recente para mostrar o código atual
+    const latestModification = await prisma.bugHuntModification.findFirst({
+      where: {
+        challengeId: currentChallenge.id
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    });
+    
+    // Usar código modificado se existir, senão usar original
+    const currentCode = latestModification ? latestModification.code : currentChallenge.buggyCode;
+    
     const embed = {
       color: 0xff6b6b,
       title: '🧠 Bug Hunt — Caça ao Bug!',
@@ -73,7 +88,7 @@ module.exports = {
       fields: [
         {
           name: '📝 Código Atual',
-          value: `\`\`\`javascript\n${currentChallenge.buggyCode}\`\`\``,
+          value: `\`\`\`javascript\n${currentCode}\`\`\``,
           inline: false
         },
         {
@@ -162,20 +177,89 @@ module.exports = {
       return message.reply('❌ Desafio expirado! Aguarde o próximo.');
     }
     
-    // Registrar modificação
-    await prisma.bugHuntModification.create({
+    // Obter código atual e aplicar a modificação temporariamente
+    const currentCode = await this.getCurrentCode(currentChallenge, prisma);
+    const codeLines = currentCode.split('\n');
+    
+    // Verificar se a linha existe
+    if (line > codeLines.length) {
+      return message.reply(`❌ **Linha ${line} não existe!** O código tem apenas ${codeLines.length} linhas.\nUse \`l~bughunt status\` para ver o código atual.`);
+    }
+    
+    // Aplicar modificação temporariamente para teste
+    const originalLine = codeLines[line - 1];
+    codeLines[line - 1] = newCode;
+    const testCode = codeLines.join('\n');
+    
+    // Testar o código modificado
+    const testResult = await this.executeChallenge({
+      ...currentChallenge,
+      buggyCode: testCode
+    }, prisma);
+    
+    // Registrar modificação com resultado do teste
+    const modification = await prisma.bugHuntModification.create({
       data: {
         challengeId: currentChallenge.id,
         userId: message.author.id,
         guildId: message.guild.id,
-        code: newCode
+        line: line,  // Salvar número da linha
+        code: newCode,
+        success: testResult.success,
+        error: testResult.error
       }
     });
     
-    // Atualizar código atual do desafio
-    await this.updateChallengeCode(currentChallenge, prisma);
+    // Preparar resposta baseada no resultado
+    const embed = {
+      color: testResult.success ? 0x00ff00 : 0xff6b6b,
+      title: testResult.success ? '✅ Modificação Aprovada!' : '❌ Modificação Rejeitada',
+      description: `**Linha ${line}** modificada por ${message.author.username}`,
+      fields: [
+        {
+          name: '📝 Código Original',
+          value: `\`\`\`javascript\n${originalLine}\`\`\``,
+          inline: false
+        },
+        {
+          name: '🔧 Sua Modificação',
+          value: `\`\`\`javascript\n${newCode}\`\`\``,
+          inline: false
+        }
+      ]
+    };
     
-    return message.reply(`✅ Modificação registrada!\n**Linha ${line}:** \`${newCode}\`\n\n💡 Use \`l~bughunt status\` para ver o código atualizado.`);
+    if (testResult.success) {
+      embed.fields.push({
+        name: '✅ Resultado',
+        value: `**Output:** \`${testResult.output}\`\n**Status:** Modificação aplicada com sucesso!`,
+        inline: false
+      });
+      
+      // Verificar se resolveu completamente o desafio
+      if (testResult.output === currentChallenge.expectedOutput) {
+        embed.fields.push({
+          name: '🏆 DESAFIO CONCLUÍDO!',
+          value: 'Parabéns! O código agora produz a saída esperada.',
+          inline: false
+        });
+        embed.color = 0xffd700; // Dourado para conclusão
+      }
+    } else {
+      embed.fields.push({
+        name: '❌ Erro',
+        value: `\`\`\`\n${testResult.error}\`\`\``,
+        inline: false
+      });
+    }
+    
+    embed.footer = {
+      text: testResult.success 
+        ? '🎉 Continue corrigindo outras linhas se necessário!'
+        : '💡 Analise o erro e tente novamente em 1 hora.'
+    };
+    
+    return message.reply({ embeds: [embed] });
   },
   
   async showStatus(message, prisma) {
@@ -185,8 +269,33 @@ module.exports = {
       return message.reply('❌ Nenhum desafio ativo no momento!');
     }
     
-    // Buscar modificações recentes
-    const modifications = await prisma.bugHuntModification.findMany({
+    // Obter código atual com todas as modificações aplicadas
+    const currentCode = await this.getCurrentCode(currentChallenge, prisma);
+    const codeLines = currentCode.split('\n');
+    
+    // Numerar as linhas para facilitar referência
+    const numberedCode = codeLines.map((line, index) => 
+      `${(index + 1).toString().padStart(2, ' ')} | ${line}`
+    ).join('\n');
+    
+    // Buscar estatísticas de modificações
+    const totalModifications = await prisma.bugHuntModification.count({
+      where: {
+        challengeId: currentChallenge.id,
+        guildId: message.guild.id
+      }
+    });
+    
+    const successfulMods = await prisma.bugHuntModification.count({
+      where: {
+        challengeId: currentChallenge.id,
+        guildId: message.guild.id,
+        success: true
+      }
+    });
+    
+    // Buscar modificações recentes para histórico
+    const recentMods = await prisma.bugHuntModification.findMany({
       where: {
         challengeId: currentChallenge.id,
         guildId: message.guild.id
@@ -194,40 +303,72 @@ module.exports = {
       orderBy: {
         createdAt: 'desc'
       },
-      take: 10
+      take: 3,
+      select: {
+        userId: true,
+        line: true,
+        success: true,
+        createdAt: true
+      }
     });
     
-    const codeLines = currentChallenge.buggyCode.split('\n');
-    const numberedCode = codeLines.map((line, index) => 
-      `${(index + 1).toString().padStart(2, ' ')} | ${line}`
-    ).join('\n');
+    // Calcular tempo restante
+    const now = new Date();
+    const deadline = new Date(currentChallenge.createdAt);
+    deadline.setHours(deadline.getHours() + 24);
+    const timeLeft = deadline - now;
     
+    let timeStatus = '';
+    if (timeLeft <= 0) {
+      timeStatus = '⏰ **EXPIRADO**';
+    } else {
+      const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+      const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+      timeStatus = `⏰ **${hours}h ${minutes}m restantes**`;
+    }
+    
+    // Formatar histórico de modificações
     let modHistory = '';
-    if (modifications.length > 0) {
-      modHistory = modifications.slice(0, 5).map(mod => 
-        `• **Usuário** fez uma modificação em <t:${Math.floor(new Date(mod.createdAt).getTime() / 1000)}:R>`
-      ).join('\n');
+    if (recentMods.length > 0) {
+      modHistory = recentMods.map(mod => {
+        const status = mod.success ? '✅' : '❌';
+        const timeStr = `<t:${Math.floor(new Date(mod.createdAt).getTime() / 1000)}:R>`;
+        return `${status} <@${mod.userId}> linha ${mod.line} ${timeStr}`;
+      }).join('\n');
     } else {
       modHistory = '• Nenhuma modificação ainda';
     }
     
     const embed = {
-      color: 0x4ecdc4,
-      title: '📊 Status do Bug Hunt',
+      color: successfulMods > 0 ? 0x00ff00 : 0xff6b6b,
+      title: '🧠 Bug Hunt — Status Atual',
+      description: `**${currentChallenge.title}**\n${currentChallenge.description}`,
       fields: [
         {
-          name: '📝 Código Atual',
-          value: `\`\`\`javascript\n${numberedCode}\`\`\``,
+          name: '📝 Código Atual (com modificações aplicadas)',
+          value: codeLines.length > 15 
+            ? `\`\`\`javascript\n${numberedCode.split('\n').slice(0, 15).join('\n')}\n... (${codeLines.length - 15} linhas restantes)\`\`\``
+            : `\`\`\`javascript\n${numberedCode}\`\`\``,
           inline: false
         },
         {
-          name: '🔄 Modificações Recentes',
+          name: '📊 Estatísticas',
+          value: `${timeStatus}\n� **${totalModifications} tentativas**\n✅ **${successfulMods} aprovadas**\n🎯 **Saída esperada:** \`${currentChallenge.expectedOutput || 'Não definida'}\``,
+          inline: true
+        },
+        {
+          name: '🔄 Atividade Recente',
           value: modHistory,
+          inline: true
+        },
+        {
+          name: '🎮 Como Participar',
+          value: '`l~bughunt fix <linha> <código>` - Corrigir linha\n`l~bughunt test` - Testar código atual\n`l~bughunt rank` - Ver ranking',
           inline: false
         }
       ],
       footer: {
-        text: `Total de modificações: ${modifications.length}`
+        text: '💡 Trabalhem em equipe! Cada linha pode ser corrigida individualmente.'
       }
     };
     
@@ -384,7 +525,7 @@ module.exports = {
       await message.reply('🎯 Finalizando desafio e executando código...');
       
       // Executar código final
-      const result = await this.executeChallenge(challenge);
+      const result = await this.executeChallenge(challenge, prisma);
       
       // Buscar participantes
       const participantData = await prisma.bugHuntModification.findMany({
@@ -512,6 +653,55 @@ module.exports = {
     return `${hours}h${minutes}m`;
   },
   
+  async testCurrentCode(message, prisma) {
+    const currentChallenge = await this.getCurrentChallenge(prisma);
+    
+    if (!currentChallenge) {
+      return message.reply('❌ Nenhum desafio ativo no momento!');
+    }
+    
+    // Obter código atual com modificações aplicadas
+    const currentCode = await this.getCurrentCode(currentChallenge, prisma);
+    
+    // Executar teste
+    const testResult = await this.executeChallenge({
+      ...currentChallenge,
+      buggyCode: currentCode
+    }, prisma);
+    
+    const embed = {
+      color: testResult.success ? 0x00ff00 : 0xff6b6b,
+      title: testResult.success ? '✅ Teste Aprovado!' : '❌ Teste Falhado',
+      description: `Resultado do teste do código atual:`,
+      fields: [
+        {
+          name: '📊 Resultado',
+          value: testResult.success 
+            ? `**Output:** \`${testResult.output}\`\n**Esperado:** \`${currentChallenge.expectedOutput}\`\n**Status:** ${testResult.output === currentChallenge.expectedOutput ? '🎉 PERFEITO!' : '⚠️ Funciona, mas output diferente'}`
+            : `**Erro:** \`${testResult.error}\``,
+          inline: false
+        }
+      ],
+      footer: {
+        text: testResult.success 
+          ? 'O código está executando sem erros!'
+          : 'Continue corrigindo o código usando l~bughunt fix'
+      }
+    };
+    
+    // Se o desafio foi completamente resolvido
+    if (testResult.success && testResult.output === currentChallenge.expectedOutput) {
+      embed.fields.push({
+        name: '🏆 DESAFIO CONCLUÍDO!',
+        value: 'Parabéns a todos que participaram! O código agora produz a saída esperada.',
+        inline: false
+      });
+      embed.color = 0xffd700; // Dourado
+    }
+    
+    return message.reply({ embeds: [embed] });
+  },
+
   async testExecution(message, prisma) {
     const challenge = await this.getCurrentChallenge(prisma);
     if (!challenge) {
@@ -521,7 +711,7 @@ module.exports = {
     await message.reply('🧪 **Executando teste do código atual...**');
     
     // Executar o desafio
-    const result = await this.executeChallenge(challenge);
+    const result = await this.executeChallenge(challenge, prisma);
     
     const embed = {
       color: result.success ? 0x4caf50 : 0xf44336,
@@ -542,11 +732,14 @@ module.exports = {
     return message.reply({ embeds: [embed] });
   },
   
-  async executeChallenge(challenge) {
+  async executeChallenge(challenge, prisma = null) {
     try {
+      // Obter código atual (com modificações aplicadas)
+      const currentCode = prisma ? await this.getCurrentCode(challenge, prisma) : challenge.buggyCode;
+      
       // Para código que usa document (browser), simular ambiente
-      if (challenge.buggyCode.includes('document.addEventListener')) {
-        return this.executeChallengeBrowserSimulation(challenge);
+      if (currentCode.includes('document.addEventListener')) {
+        return this.executeChallengeBrowserSimulation(challenge, currentCode);
       }
       
       const ivm = require('isolated-vm');
@@ -556,7 +749,7 @@ module.exports = {
       const context = await isolate.createContext();
       
       // Preparar código para execução
-      let codeToExecute = challenge.buggyCode;
+      let codeToExecute = currentCode;
       
       // Capturar output usando uma abordagem mais segura
       let consoleOutput = [];
@@ -618,8 +811,9 @@ module.exports = {
     }
   },
   
-  async executeChallengeBrowserSimulation(challenge) {
+  async executeChallengeBrowserSimulation(challenge, currentCode = null) {
     try {
+      const codeToExecute = currentCode || challenge.buggyCode;
       // Simular ambiente de browser para código com document
       let consoleOutput = [];
       let eventListenersAdded = 0;
@@ -671,7 +865,7 @@ module.exports = {
       });
       
       // Executar código
-      vm.runInContext(challenge.buggyCode, context, {
+      vm.runInContext(codeToExecute, context, {
         timeout: 3000,
         breakOnSigint: true
       });
@@ -801,32 +995,43 @@ module.exports = {
     }
   },
   
-  async updateChallengeCode(challenge, prisma) {
-    // Buscar todas as modificações do desafio
+  async getCurrentCode(challenge, prisma) {
+    // Começar com o código buggy original
+    let codeLines = challenge.buggyCode.split('\n');
+    
+    // Buscar todas as modificações aprovadas, ordenadas por linha
     const modifications = await prisma.bugHuntModification.findMany({
       where: {
-        challengeId: challenge.id
+        challengeId: challenge.id,
+        success: true  // Apenas modificações que foram testadas e aprovadas
       },
-      orderBy: {
-        createdAt: 'desc'
-      },
-      select: {
-        code: true,
-        createdAt: true
+      orderBy: [
+        { line: 'asc' },      // Primeiro por linha
+        { createdAt: 'desc' }  // Depois pela mais recente se houver múltiplas na mesma linha
+      ]
+    });
+    
+    // Aplicar modificações por linha
+    const lineModifications = new Map();
+    
+    // Mapear a modificação mais recente para cada linha
+    modifications.forEach(mod => {
+      if (!lineModifications.has(mod.line) || 
+          lineModifications.get(mod.line).createdAt < mod.createdAt) {
+        lineModifications.set(mod.line, mod);
       }
     });
     
-    // O código já vem completo das modificações, não precisamos processar linha por linha
-    // Pegar a modificação mais recente que foi bem-sucedida ou a última tentativa
-    if (modifications.length > 0) {
-      // Retornar o código da modificação mais recente
-      return modifications[0].code;
-    }
+    // Aplicar as modificações nas linhas correspondentes
+    lineModifications.forEach((mod, lineNumber) => {
+      if (lineNumber >= 1 && lineNumber <= codeLines.length) {
+        codeLines[lineNumber - 1] = mod.code;  // Arrays são 0-indexados
+      }
+    });
     
-    // Se não há modificações, retornar o código original do desafio
-    return challenge.buggyCode || challenge.correctCode;
+    return codeLines.join('\n');
   },
-  
+
   async getCurrentChallenge(prisma) {
     const challenge = await prisma.bugHuntChallenge.findFirst({
       where: {
@@ -855,6 +1060,27 @@ module.exports = {
   
 getChallengeTemplates() {
     return [
+        {
+            title: "Busca de Index - Bug Simples",
+            description: "Corrija a função para encontrar o índice correto de um valor no array.",
+            baseCode: `
+function findIndex(arr, value) {
+for (let i = 0; i < arr.length; i++) {
+    if (arr[i] === value) {
+        return i;
+    }
+}
+return -1;
+}
+console.log(findIndex([10, 20, 30, 40], 30));
+            `.trim(),
+            expectedOutput: "2",
+            hints: [
+                "• Verifique a condição de comparação",
+                "• O índice retornado está correto?",
+                "• Teste com diferentes valores"
+            ]
+        },
         {
             title: "Busca Binária Bugada",
             description: "Corrija a função de busca binária para funcionar corretamente.",
@@ -889,13 +1115,14 @@ console.log(binarySearch([1,2,3,4,5,6,7,8,9,10], 7));
             baseCode: `
 function removeDuplicates(arr) {
 let result = [];
-for (let i = 0; < arr.length; i+) {
-    if (result.indexOf(arr[i]) = -1) {
+for (let i = 0; i < arr.length; i++) {
+    if (result.indexOf(arr[i]) === -1) {
         result.push(arr[i]);
+    }
 }
-return arr;
+return result;
 }
-console.log(removeDuplictes([1,2,2,3,4,4,5]);
+console.log(removeDuplicates([1,2,2,3,4,4,5]));
             `.trim(),
             expectedOutput: "[1,2,3,4,5]",
             hints: [

@@ -245,6 +245,7 @@ model BugHuntModification {
   challengeId Int
   userId      String
   guildId     String
+  line        Int
   code        String
   success     Boolean          @default(false)
   error       String?
