@@ -49,7 +49,7 @@ services:
       - DISCORD_TOKEN=${DISCORD_TOKEN}
       - PREFIX=${PREFIX:-l~}
     ports:
-      - "127.0.0.1:3050:3050"  # API apenas no localhost
+      - "0.0.0.0:3050:3050"  # API acessível em todas as interfaces
     volumes:
       - ./logs:/app/logs:rw
       - /etc/localtime:/etc/localtime:ro
