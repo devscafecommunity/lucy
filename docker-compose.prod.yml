@@ -45,7 +45,7 @@ services:
       - DATABASE_DIRECT_URL=postgresql://${POSTGRES_USER:-lucy}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-lucydb}
       - NODE_ENV=production
       - ENABLE_ADMIN_PANEL=${ENABLE_ADMIN_PANEL:-true}
-      - API_PORT=3001
+      - API_PORT=3050
       - DISCORD_TOKEN=${DISCORD_TOKEN}
       - PREFIX=${PREFIX:-l~}
     ports:

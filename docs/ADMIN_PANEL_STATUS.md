@@ -79,7 +79,7 @@ npm start                    # Bot + API + Painel
 
 ### 2️⃣ **Acessar o Painel:**
 ```
-🌐 URL: http://localhost:3001/admin
+🌐 URL: http://localhost:3050/admin
 📱 Responsivo para qualquer dispositivo
 ⚡ Carregamento instantâneo
 ```

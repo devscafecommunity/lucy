@@ -131,7 +131,7 @@ dev:
 	fi
 	docker-compose -f $(COMPOSE_DEV) up -d
 	@echo "✅ Ambiente de desenvolvimento iniciado!"
-	@echo "🌐 Painel Admin: http://localhost:3001"
+	@echo "🌐 Painel Admin: http://localhost:3050"
 
 dev-build:
 	@echo "🏗️ Build de desenvolvimento..."
@@ -167,7 +167,7 @@ prod:
 	@echo "🎯 Iniciando todos os serviços..."
 	docker-compose -f $(COMPOSE_PROD) up -d
 	@echo "✅ Deploy de produção concluído!"
-	@echo "🌐 Painel Admin: http://localhost:3001"
+	@echo "🌐 Painel Admin: http://localhost:3050"
 
 prod-build:
 	@echo "🏗️ Build de produção..."

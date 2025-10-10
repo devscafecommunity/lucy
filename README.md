@@ -453,7 +453,7 @@ chmod +x deploy.sh && ./deploy.sh production
 
 **3. Acesse:**
 - 🤖 Bot online no Discord
-- 🌐 Painel Admin: http://localhost:3001
+- 🌐 Painel Admin: http://localhost:3050
 
 ### 🏭 Características do Deploy
 
