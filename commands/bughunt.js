@@ -427,7 +427,7 @@ module.exports = {
         success: true
       }
     });
-    
+
     // Processar ranking manualmente
     const userStats = {};
     modifications.forEach(mod => {
@@ -439,28 +439,41 @@ module.exports = {
         userStats[mod.userId].success_xp += 100;
       }
     });
-    
+
     // Converter para array e ordenar
     const ranking = Object.entries(userStats)
       .map(([userId, stats]) => ({
         userId,
-        username: 'Usuário',
         modifications: stats.modifications,
         success_xp: stats.success_xp
       }))
       .sort((a, b) => b.modifications - a.modifications || b.success_xp - a.success_xp)
       .slice(0, 10);
-    
+
     if (ranking.length === 0) {
       return message.reply('📊 Ainda não há ranking disponível. Seja o primeiro a participar!');
     }
-    
-    const rankingText = ranking.map((user, index) => {
-      const medals = ['🥇', '🥈', '🥉'];
-      const medal = medals[index] || '🏅';
-      return `${medal} **${user.username || 'Usuário'}** - ${user.modifications} modificações`;
-    }).join('\n');
-    
+
+    // Buscar nomes dos usuários via Discord API
+    const fetchUsername = async (userId) => {
+      try {
+        const user = await message.client.users.fetch(userId);
+        return user.username;
+      } catch {
+        return 'Usuário';
+      }
+    };
+
+    // Montar rankingText com usernames reais
+    const rankingText = await Promise.all(
+      ranking.map(async (user, index) => {
+        const medals = ['🥇', '🥈', '🥉'];
+        const medal = medals[index] || '🏅';
+        const username = await fetchUsername(user.userId);
+        return `${medal} **${username}** - ${user.modifications} modificações`;
+      })
+    ).then(lines => lines.join('\n'));
+
     const embed = {
       color: 0xffd93d,
       title: '🏆 Ranking Bug Hunt',
@@ -469,7 +482,7 @@ module.exports = {
         text: 'Baseado no número total de participações'
       }
     };
-    
+
     return message.reply({ embeds: [embed] });
   },
   
