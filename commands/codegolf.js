@@ -346,6 +346,40 @@ module.exports = {
     if (!tie) {
       await this.updatePlayerStats(winnerId, duel.guildId, true, prisma);
       await this.updatePlayerStats(loserId, duel.guildId, false, prisma);
+      
+      // Verificar conquistas do vencedor
+      try {
+        const achievementsModule = require('./achievements');
+        const userData = await achievementsModule.getUserCompleteData(winnerId, duel.guildId, prisma);
+        const unlockedAchievements = await achievementsModule.checkAchievements(userData);
+        
+        // Verificar conquistas de Code Golf
+        const golfAchievements = unlockedAchievements.filter(a => 
+          ['golfer', 'golf_master', 'game_god'].includes(a.id)
+        );
+        
+        if (golfAchievements.length > 0) {
+          setTimeout(async () => {
+            try {
+              const winner = await message.client.users.fetch(winnerId);
+              await message.channel.send({
+                embeds: [{
+                  title: '🏆 Conquista Desbloqueada!',
+                  description: `**${winner.username}** desbloqueou: ${golfAchievements[0].emoji} **${golfAchievements[0].name}**`,
+                  color: 0xffd700,
+                  footer: { text: 'Use l~achievements para ver todas suas conquistas!' }
+                }]
+              });
+              
+              await achievementsModule.giveRewards(winnerId, duel.guildId, golfAchievements, prisma);
+            } catch (error) {
+              console.log('Erro notificando conquista de Code Golf:', error.message);
+            }
+          }, 2000);
+        }
+      } catch (error) {
+        console.log('Erro verificando conquistas de Code Golf:', error.message);
+      }
     }
     
     await prisma.$disconnect();

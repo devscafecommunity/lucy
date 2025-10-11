@@ -81,9 +81,12 @@ module.exports = {
       }
       
       // Transação (KISS - simples e segura)
+      const transactionId = `TXN-${Date.now().toString(36).toUpperCase()}`;
+      let senderNewBalance, recipientNewBalance;
+      
       await prisma.$transaction(async (tx) => {
         // Remover coins do remetente
-        await tx.economy.update({
+        const senderUpdate = await tx.economy.update({
           where: {
             userId_guildId: {
               userId: message.author.id,
@@ -94,9 +97,10 @@ module.exports = {
             coins: { decrement: amount }
           }
         });
+        senderNewBalance = senderUpdate.coins;
         
         // Adicionar coins ao destinatário (criar se não existe)
-        await tx.economy.upsert({
+        const recipientUpdate = await tx.economy.upsert({
           where: {
             userId_guildId: {
               userId: recipient.id,
@@ -112,23 +116,83 @@ module.exports = {
             coins: amount + 100 // 100 coins iniciais + valor enviado
           }
         });
+        recipientNewBalance = recipientUpdate.coins;
+        
+        // Registrar transação do remetente (gasto)
+        await tx.economyTransaction.create({
+          data: {
+            userId: message.author.id,
+            guildId: message.guild.id,
+            transactionId: transactionId + '_OUT',
+            type: 'transfer_sent',
+            amount: -amount,
+            balanceBefore: senderEconomy.coins,
+            balanceAfter: senderNewBalance,
+            targetUserId: recipient.id,
+            metadata: JSON.stringify({ 
+              command: 'enviar', 
+              recipient: recipient.username,
+              originalTransactionId: transactionId
+            })
+          }
+        });
+        
+        // Registrar transação do destinatário (recebimento)
+        await tx.economyTransaction.create({
+          data: {
+            userId: recipient.id,
+            guildId: message.guild.id,
+            transactionId: transactionId + '_IN',
+            type: 'transfer_received',
+            amount: amount,
+            balanceBefore: recipientNewBalance - amount,
+            balanceAfter: recipientNewBalance,
+            sourceUserId: message.author.id,
+            sourceTransactionId: transactionId + '_OUT',
+            metadata: JSON.stringify({ 
+              command: 'enviar', 
+              sender: message.author.username,
+              originalTransactionId: transactionId
+            })
+          }
+        });
       });
       
       await prisma.$disconnect();
+      
+      // Verificar conquistas relacionadas a transferências
+      let achievementNotification = '';
+      try {
+        const achievementsModule = require('./achievements');
+        const userData = await achievementsModule.getUserCompleteData(message.author.id, message.guild.id, prisma);
+        const unlockedAchievements = await achievementsModule.checkAchievements(userData);
+        
+        // Verificar conquistas sociais
+        const socialAchievements = unlockedAchievements.filter(a => 
+          ['generous', 'helping_hand'].includes(a.id)
+        );
+        
+        if (socialAchievements.length > 0) {
+          achievementNotification = `\n\n🏆 **Conquista desbloqueada!** ${socialAchievements[0].emoji} ${socialAchievements[0].name}`;
+          await achievementsModule.giveRewards(message.author.id, message.guild.id, socialAchievements, prisma);
+        }
+      } catch (error) {
+        console.log('Erro verificando conquistas de transferência:', error.message);
+      }
       
       // Confirmação da transferência
       return message.reply({
         embeds: [{
           title: '✅ Transferência Realizada!',
-          description: `**${amount}** coins enviados com sucesso!`,
+          description: `**${amount}** coins enviados com sucesso!${achievementNotification}`,
           fields: [
             { name: '💸 De', value: `${message.author.username}`, inline: true },
             { name: '💰 Para', value: `${recipient.username}`, inline: true },
             { name: '💵 Quantidade', value: `${amount} coins`, inline: true },
-            { name: '🆔 ID da Transação', value: `TXN-${Date.now().toString(36).toUpperCase()}`, inline: false }
+            { name: '🆔 ID da Transação', value: transactionId, inline: false }
           ],
           color: 0x00ff00,
-          footer: { text: 'Transferência instantânea • Sem taxas' },
+          footer: { text: 'Transferência instantânea • Sem taxas • Use l~achievements para ver suas conquistas' },
           timestamp: new Date()
         }]
       });

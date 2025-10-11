@@ -30,15 +30,25 @@ const COMMAND_CATEGORIES = {
   },
   games: {
     name: '🎮 Jogos',
-    commands: ['hack', 'hacker', 'codegolf']
+    commands: ['hack', 'hacker', 'codegolf', 'bughunt', 'decrypt']
   },
   fun: {
-    name: '� Diversão',
+    name: '🎭 Diversão',
     commands: ['avatar', 'servidor', 'teste']
+  },
+  social: {
+    name: '🧭 Utilitários e Social',
+    commands: ['achievements', 'profile']
   },
   admin: {
     name: '👑 Administração',
     commands: ['config', 'helpconfig', 'xpmanage']
+  },
+  // Categoria especial: comandos totalmente ocultos (não aparecem em nenhum help)
+  hidden_admin: {
+    name: '🔒 Administração Avançada',
+    commands: ['reverse-economy-backlog'], // Comandos que nunca aparecem no help
+    hidden: true // Flag especial para ocultar completamente
   }
 };
 
@@ -91,6 +101,11 @@ function generateDynamicHelp(PREFIX, userPermissions = null) {
   
   // Processar cada categoria
   for (const [categoryKey, category] of Object.entries(COMMAND_CATEGORIES)) {
+    // Pular categorias ocultas completamente
+    if (category.hidden) {
+      continue;
+    }
+    
     const categoryCommands = [];
     
     // Verificar quais comandos desta categoria estão disponíveis
@@ -122,7 +137,16 @@ function generateDynamicHelp(PREFIX, userPermissions = null) {
   }
   
   // Comandos que não estão em nenhuma categoria (extras)
+  // Filtrar comandos de categorias ocultas
+  const hiddenCommands = Object.values(COMMAND_CATEGORIES)
+    .filter(cat => cat.hidden)
+    .flatMap(cat => cat.commands);
+    
   const uncategorizedCommands = availableCommands.filter(cmd => {
+    // Não incluir comandos ocultos
+    if (hiddenCommands.includes(cmd)) {
+      return false;
+    }
     return !Object.values(COMMAND_CATEGORIES).some(cat => cat.commands.includes(cmd));
   });
   

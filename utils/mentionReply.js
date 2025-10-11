@@ -1,3 +1,5 @@
+const { handleTechnicalHelp } = require('./technicalAgent');
+
 /*
 🎯 Objetivo
 
@@ -27,19 +29,163 @@ function normalize(text) {
     .replace(/[!?.,]/g, "");
 }
 
+// === ALGORITMOS DE SIMILARIDADE ===
+function levenshtein(a, b) {
+  const matrix = [];
+  let i, j;
+  for (i = 0; i <= b.length; i++) matrix[i] = [i];
+  for (j = 0; j <= a.length; j++) matrix[0][j] = j;
+  for (i = 1; i <= b.length; i++) {
+    for (j = 1; j <= a.length; j++) {
+      if (b.charAt(i - 1) === a.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1,
+          Math.min(matrix[i][j - 1] + 1, matrix[i - 1][j] + 1)
+        );
+      }
+    }
+  }
+  return matrix[b.length][a.length];
+}
+
+function similarity(a, b) {
+  const longer = a.length > b.length ? a : b;
+  const shorter = a.length > b.length ? b : a;
+  const longerLength = longer.length;
+  if (longerLength === 0) return 1.0;
+  const editDistance = levenshtein(a, b);
+  return (longerLength - editDistance) / parseFloat(longerLength);
+}
+
+// === DICIONÁRIO DE SINÔNIMOS ===
+const synonyms = {
+  "ajuda": ["socorro", "auxilio", "suporte", "help", "apoio"],
+  "cafe": ["expresso", "capuccino", "mocha", "latte", "cafezinho"],
+  "cansado": ["exausto", "esgotado", "morto", "sem energia", "dead"],
+  "oi": ["hello", "hey", "hi", "ola", "olá"],
+  "obrigado": ["valeu", "vlw", "thanks", "brigado", "thx"],
+  "tudo bem": ["td bem", "tudo ok", "everything ok", "all good"],
+  "como vai": ["como esta", "como você está", "how are you", "como ta"],
+  "legal": ["maneiro", "top", "show", "massa", "dahora", "cool"],
+  "bug": ["erro", "error", "problema", "issue", "falha"],
+  "codigo": ["code", "script", "programa", "software"]
+};
+
+function expandText(text) {
+  let expanded = text;
+  for (const [key, group] of Object.entries(synonyms)) {
+    for (const word of group) {
+      if (expanded.includes(word)) {
+        expanded += " " + key;
+      }
+    }
+  }
+  return expanded;
+}
+
+// === SISTEMA DE CONTEXTO E MOOD ===
+const userContext = new Map();
+const contextTimestamps = new Map(); // Para limpeza automática
+let lucyMood = "neutra";
+
+// Limpeza automática do contexto (remove entradas antigas)
+setInterval(() => {
+  const now = Date.now();
+  const maxAge = 30 * 60 * 1000; // 30 minutos
+  
+  for (const [userId, timestamp] of contextTimestamps) {
+    if (now - timestamp > maxAge) {
+      userContext.delete(userId);
+      contextTimestamps.delete(userId);
+    }
+  }
+}, 5 * 60 * 1000); // Executa a cada 5 minutos
+
+function updateMood(text) {
+  const normalizedText = normalize(text);
+  if (normalizedText.includes("obrigado") || normalizedText.includes("valeu")) {
+    lucyMood = "feliz";
+  } else if (normalizedText.includes("bug") || normalizedText.includes("erro")) {
+    lucyMood = "irritada";
+  } else if (normalizedText.includes("cafe") || normalizedText.includes("expresso")) {
+    lucyMood = "animada";
+  } else if (normalizedText.includes("cansado") || normalizedText.includes("sono")) {
+    lucyMood = "sonolenta";
+  } else {
+    // Decaimento gradual do humor para neutro
+    if (Math.random() < 0.3) lucyMood = "neutra";
+  }
+}
+
+function getMoodEmoji() {
+  const moods = {
+    feliz: ["😊💙", "🥰✨", "😄☕", "🤗💙"],
+    irritada: ["😤☕", "🙄💻", "😅🐛", "😪☕"],
+    animada: ["⚡☕", "🚀💙", "✨☕", "💪☕"],
+    sonolenta: ["😴☕", "🥱💙", "😪✨", "💤☕"],
+    neutra: ["😊☕", "💙✨", "☕💻", "🙂💙"]
+  };
+  const moodArray = moods[lucyMood] || moods.neutra;
+  return moodArray[Math.floor(Math.random() * moodArray.length)];
+}
+
+// === PERSONALIZAÇÃO DE RESPOSTAS ===
+function personalize(response, message) {
+  const hour = new Date().getHours();
+  const timeOfDay = hour < 12 ? "manhã" : hour < 18 ? "tarde" : "noite";
+  
+  // Gera o mood uma única vez para toda a resposta
+  const mood = getMoodEmoji();
+  
+  return response
+    .replace("{user}", message.author.displayName || message.author.username)
+    .replace("{hour}", hour)
+    .replace("{timeOfDay}", timeOfDay)
+    .replace("{mood}", mood);
+}
+
 const intents = [
-  // === SAUDAÇÕES ===
+  // === SAUDAÇÕES ESPECÍFICAS ===
   {
-    patterns: ["oi", "ola", "olá", "eae", "e ai", "opa", "salve", "bom dia", "boa tarde", "boa noite", "hey", "hello"],
+    patterns: ["eae", "e ai", "e aí", "como vai", "como você está", "como voce esta", "tudo bem", "tudo bom", "beleza"],
     responses: [
-      "Oi! *boceja* Tudo bem? ☕",
-      "Eaí! Mais um dia, mais uma deadline... 😴",
-      "Olá! Precisa de algo ou só veio me acordar? 👋",
-      "Hey! Espero que tenha café por aí, porque eu preciso de um... ☕",
-      "Salve! Tô aqui, meio sonolenta, mas funcionando! 💤",
-      "Opa! Se trouxe café, é meu novo melhor amigo ☕✨",
-      "Bom dia! ...ou seria boa tarde? Perdi a noção do tempo programando 🕐",
-      "Olá! Tô aqui sobrevivendo à base de café e força de vontade 💪☕"
+      "Eaí {user}! Tudo certo por aqui! 💙 Tomando meu café da {timeOfDay} e codando... o usual né! ☕😊",
+      "Opa, tudo bem sim! 😄 Só sobrevivendo à base de cafeína como sempre ☕✨",
+      "Beleza total, {user}! 💙 Mais um dia debuggando a vida... como vai você? 😅",
+      "E aí! 👋 Tudo ótimo, especialmente depois do terceiro café da {timeOfDay} ☕💪",
+      "Eaí meu consagrado! 😎 Aqui codando e tomando café, vivendo o sonho dev! ☕💻",
+      "Suave! 💙 Tô bem, só meio sonolenta... nada que um expresso não resolva! ☕😴",
+      "Tranquilo! ⚡ Vivendo de deadline em deadline, mas sempre com café na mão! ☕✨"
+    ]
+  },
+
+  // === PERGUNTAS SOBRE ESTADO/SAÚDE ===
+  {
+    patterns: ["você está bem", "voce esta bem", "tá bem", "ta bem", "está tudo bem", "esta tudo bem", "como se sente", "tudo ok"],
+    responses: [
+      "Estou sim! 💙 Só um pouco cansada... programar 24/7 dá nisso né? ☕�",
+      "Tô bem sim! 😊 As olheiras são apenas parte do charme de programadora! 👀✨",
+      "Tudo certo! 💪 Café forte, código rodando e anime pra assistir... vida boa! ☕📺",
+      "Estou ótima! 💙 Só preciso de mais café... sempre preciso de mais café ☕😴",
+      "Bem demais! ⚡ Nada como um dia bem cafeinado pra ficar 100%! ☕💯",
+      "Tô joia! 😄 Vivendo o sonho: código, café e procrastinação produtiva! ☕�",
+      "Perfeita! 💙 Especialmente agora que alguém veio conversar comigo! 😊✨"
+    ]
+  },
+
+  // === SAUDAÇÕES BÁSICAS ===
+  {
+    patterns: ["oi", "ola", "olá", "opa", "salve", "bom dia", "boa tarde", "boa noite", "hey", "hello"],
+    responses: [
+      "Oi! 💙 Como você está? Espero que com café por perto! ☕😊",
+      "Olá! 👋 Que bom te ver por aqui! Traz novidades? ✨",
+      "Hey! 😄 Tudo bem contigo? Tô aqui tomando meu café de sempre ☕💙",
+      "Opa! 🎉 Chegou mais alguém pra fazer companhia! Como vai? 😊",
+      "Salve! ⚡ Bom te ver! Espero que seu código não tenha tantos bugs quanto o meu 😅",
+      "Oi! 💙 *ajusta os rabos de cavalo* Como posso ajudar hoje? ☕✨",
+      "Hello! 👋 Bem-vindo ao meu cantinho cafeinado! Como está? ☕�"
     ]
   },
 
@@ -62,13 +208,11 @@ const intents = [
   {
     patterns: ["ajuda", "me ajuda", "preciso de ajuda", "help", "socorro", "como usar", "comandos", "o que posso fazer"],
     responses: [
-      "Claro! *toma um gole de café* ☕ O que você precisa? Digite `l~help` para ver meus comandos!",
-      "Ajuda? Minha especialidade! 💙 Use `l~help` e veja toda minha magia... ou quase toda 😅",
-      "Socorro aceito! 🆘 Tenta `l~help` primeiro, se não resolver, me chama de novo ☕",
-      "Posso ajudar sim! *ajusta os rabos de cavalo* 💙 Começa com `l~help` que eu te mostro o caminho ✨",
-      "Help incoming! ⚡ Digite `l~help` e descubra tudo que sei fazer... spoiler: é bastante coisa! 😎",
-      "Tô aqui pra isso! 💪 `l~help` vai te mostrar todos meus comandos. KISS, né? Simples e eficiente! 💙",
-      "Ajuda é meu segundo nome! ...na verdade é Lucy mesmo, mas enfim 😅 Tenta `l~help`! ☕"
+      "Claro, {user}! 💙 Adoraria te ajudar! Use `l~help` pra ver todos meus comandos! ✨",
+      "Pode contar comigo! � Digite `l~help` que eu mostro tudo que posso fazer!",
+      "Sempre aqui pra ajudar! 🤝 Use `l~help` e vou te explicar tudo direitinho!",
+      "Amo ajudar, {user}! � Com `l~help` você vê todos os comandos disponíveis!",
+      "Vamos nessa! � Digite `l~help` e eu te mostro todo meu arsenal! ⚡"
     ]
   },
 
@@ -76,13 +220,13 @@ const intents = [
   {
     patterns: ["obrigado", "obrigada", "valeu", "brigado", "brigada", "thanks", "vlw", "top", "perfeito", "muito obrigado"],
     responses: [
-      "De nada! ☕ Qualquer coisa é só chamar... preferivelmente com café 😊",
+      "De nada, {user}! ☕ Qualquer coisa é só chamar... preferivelmente com café 😊",
       "Disponha! 💙 Tô aqui 24/7... tipo, literalmente, sou um bot né 😅",
-      "Sempre às ordens! ⚡ Agora me deixa voltar a depurar esse código infinito... 💻",
+      "Sempre às ordens, {user}! ⚡ Agora me deixa voltar a depurar esse código infinito... 💻",
       "Por nada! 😊 Se precisar de mais alguma coisa, eu estarei aqui... provavelmente tomando café ☕",
       "É pra isso que existo! 💙 Bom, isso e pra consumir café em quantidades industriais ☕✨",
       "De nadinha! 🍦 Ajudar vocês é mais gostoso que sorvete... ok, talvez não tanto assim 😅",
-      "Valeu! 💙 Agora posso voltar aos meus animes... digo, trabalho importantíssimo! 📺✨"
+      "Valeu, {user}! 💙 Agora posso voltar aos meus animes... digo, trabalho importantíssimo! 📺✨"
     ]
   },
 
@@ -259,30 +403,138 @@ function addLucyMood() {
   return Math.random() < 0.3 ? moods[Math.floor(Math.random() * moods.length)] : "";
 }
 
-function detectIntent(text) {
-  const normalizedText = normalize(text);
+// === SISTEMA DE DEBUG (opcional) ===
+const DEBUG_MENTION = false; // Ativar para debug
+
+function debugLog(message, data = null) {
+  if (DEBUG_MENTION) {
+    console.log(`[MENTION DEBUG] ${message}`, data || '');
+  }
+}
+
+// === DETECÇÃO INTELIGENTE COM SCORING ===
+function detectIntentAdvanced(text, userId = null) {
+  const normalizedText = normalize(expandText(text));
+  const previousIntent = userContext.get(userId);
   
-  // Verificar intenções específicas primeiro
+  debugLog('Texto recebido:', text);
+  debugLog('Texto normalizado + expandido:', normalizedText);
+  debugLog('Contexto anterior:', previousIntent);
+  
+  // Verificar respostas contextuais primeiro (sim/não baseado no contexto anterior)
+  if (previousIntent && userId) {
+    if (["sim", "claro", "com certeza", "pode ser", "yes"].some(p => normalizedText.includes(p))) {
+      debugLog('Resposta contextual positiva detectada');
+      return "Ótimo! 💙 Então vamos continuar com " + previousIntent + "! {mood}";
+    }
+    if (["não", "nao", "negativo", "não quero", "no"].some(p => normalizedText.includes(p))) {
+      debugLog('Resposta contextual negativa detectada');
+      userContext.delete(userId); // limpa contexto
+      contextTimestamps.delete(userId);
+      return "Tudo bem, {user}! ☕ Se quiser mudar de assunto, só dizer! ✨ {mood}";
+    }
+  }
+
+  let bestScore = 0;
+  let bestIntent = null;
+  let bestResponse = null;
+  const allMatches = [];
+
+  // Avaliar todas as intenções com scoring
   for (const intent of intents) {
     for (const pattern of intent.patterns) {
-      if (normalizedText.includes(normalize(pattern))) {
-        const response = intent.responses[Math.floor(Math.random() * intent.responses.length)];
-        return response + addLucyMood();
+      const normalizedPattern = normalize(pattern);
+      
+      // Usar tanto includes quanto similaridade
+      let score = 0;
+      if (normalizedText.includes(normalizedPattern)) {
+        score = 1.0; // Match exato tem prioridade
+      } else {
+        score = similarity(normalizedText, normalizedPattern);
+      }
+      
+      if (score > 0.6) { // Threshold mínimo
+        allMatches.push({
+          intent: intent,
+          score: score,
+          pattern: pattern
+        });
+        
+        if (score > bestScore) {
+          bestScore = score;
+          bestIntent = intent;
+          bestResponse = intent.responses[Math.floor(Math.random() * intent.responses.length)];
+        }
       }
     }
   }
+
+  // Detectar múltiplas intenções (se há mais de uma com score alto)
+  const highScoreMatches = allMatches.filter(m => m.score > 0.8);
+  debugLog('Matches encontrados:', allMatches.length);
+  debugLog('High score matches:', highScoreMatches.length);
+  debugLog('Melhor score:', bestScore);
   
-  // Se nenhuma intenção específica foi detectada, verificar horário
-  const hour = new Date().getHours();
-  if ((hour >= 6 && hour < 10) || (hour >= 18 && hour < 20)) {
-    const timeResponses = getTimeBasedResponse();
-    const response = timeResponses[Math.floor(Math.random() * timeResponses.length)];
-    return response + addLucyMood();
+  // CORREÇÃO: Ser mais restritivo com múltiplas intenções
+  // Só permitir múltiplas se realmente forem intenções diferentes e complementares
+  const uniqueIntentTypes = new Set(highScoreMatches.map(m => m.intent.patterns[0]));
+  
+  if (highScoreMatches.length > 1 && uniqueIntentTypes.size > 1 && bestScore < 0.95) {
+    // Só combinar se não houver um match muito forte (>95%) e se as intenções forem diferentes
+    const responses = highScoreMatches
+      .slice(0, 2) // Máximo 2 intenções
+      .map(m => m.intent.responses[Math.floor(Math.random() * m.intent.responses.length)]);
+    
+    debugLog('Múltiplas intenções detectadas');
+    if (userId) {
+      userContext.set(userId, "multiplas_intencoes");
+      contextTimestamps.set(userId, Date.now());
+    }
+    // Para múltiplas intenções, não adicionar mood extra pois as respostas já têm emojis
+    return responses.join(" ");
+  }
+
+  // Salvar contexto da melhor intenção com timestamp
+  if (bestIntent && userId) {
+    userContext.set(userId, bestIntent.patterns[0]); // usa o primeiro pattern como identificador
+    contextTimestamps.set(userId, Date.now());
+  }
+
+  if (bestScore > 0.6) {
+    return bestResponse;
+  }
+
+  // Fallback para resposta contextual
+  return getContextualDefaultResponse(normalizedText);
+}
+
+function detectIntent(text) {
+  // Mantém a função original como fallback simples
+  return detectIntentAdvanced(text);
+}
+
+// Nova função para respostas padrão mais contextuais
+function getContextualDefaultResponse(normalizedText) {
+  // Verificar se tem palavras relacionadas a cumprimento/conversa
+  if (normalizedText.match(/\b(oi|ola|hey|eae|fala)\b/)) {
+    return [
+      "Oi! 💙 Como você está? Tudo bem por aí? ☕😊",
+      "Hey! 👋 Que bom te ver! Como foi seu dia? ✨",
+      "Olá! 😄 Tô aqui tomando café e codando... e você? ☕💻"
+    ][Math.floor(Math.random() * 3)];
   }
   
-  // Resposta padrão
-  const response = defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
-  return response + addLucyMood();
+  // Verificar se tem palavras relacionadas a perguntas
+  if (normalizedText.match(/\b(como|que|por que|quando|onde)\b/)) {
+    return [
+      "Boa pergunta! 🤔 Deixa eu pensar... *toma um gole de café* ☕",
+      "Hmm... 💭 Não sei bem como responder isso, mas posso ajudar com `l~help`! 💙",
+      "Interessante! 😊 Se for sobre meus comandos, usa `l~help` que eu explico tudo! ✨"
+    ][Math.floor(Math.random() * 3)];
+  }
+  
+  // Resposta padrão genérica mais amigável
+  return defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
 }
 
 async function handleBotMention(message) {
@@ -290,9 +542,28 @@ async function handleBotMention(message) {
     const botMentionAlt = `<@${message.client.user.id}>`;
     
     if (message.content.includes(botMention) || message.content.includes(botMentionAlt)) {
-        const response = detectIntent(message.content);
-        return message.reply(response);
+        // PRIORIDADE 1: Verificar se é uma dúvida técnica (agente inteligente)
+        const technicalHandled = await handleTechnicalHelp(message);
+        if (technicalHandled) {
+            debugLog('Processado pelo agente técnico');
+            return true;
+        }
+        
+        // PRIORIDADE 2: Sistema conversacional padrão
+        // Atualizar humor baseado na mensagem
+        updateMood(message.content);
+        
+        // Usar detecção avançada com contexto do usuário
+        const rawResponse = detectIntentAdvanced(message.content, message.author.id);
+        
+        // Personalizar resposta com dados do usuário
+        const personalizedResponse = personalize(rawResponse, message);
+        
+        await message.reply(personalizedResponse);
+        return true; // Indica que a menção foi processada
     }
+    
+    return false; // Indica que não era uma menção
 }
 
 module.exports = {

@@ -118,19 +118,39 @@ module.exports = {
         // Converter dinheiro do jogo para coins (1:1 conversão)
         const totalCoins = await this.addCoinsToUser(message.author.id, message.guild.id, puzzle.reward, prisma);
         
+        // Verificar conquistas relacionadas a hack
+        let achievementNotification = '';
+        try {
+          const achievementsModule = require('./achievements');
+          const userData = await achievementsModule.getUserCompleteData(message.author.id, message.guild.id, prisma);
+          const unlockedAchievements = await achievementsModule.checkAchievements(userData);
+          
+          // Verificar conquistas de hack
+          const hackAchievements = unlockedAchievements.filter(a => 
+            ['novice_hacker', 'elite_hacker', 'game_god'].includes(a.id)
+          );
+          
+          if (hackAchievements.length > 0) {
+            achievementNotification = `\n\n🏆 **Conquista desbloqueada!** ${hackAchievements[0].emoji} ${hackAchievements[0].name}`;
+            await achievementsModule.giveRewards(message.author.id, message.guild.id, hackAchievements, prisma);
+          }
+        } catch (error) {
+          console.log('Erro verificando conquistas de hack:', error.message);
+        }
+        
         // Verificar se há contrato ativo e atualizar progresso
         const contractMessage = await this.checkContractProgress(message.author.id, message.guild.id, prisma);
         
         const successEmbed = {
           title: '✅ Puzzle Resolvido!',
-          description: `**Parabéns!** Você ganhou **${puzzle.reward} coins**!`,
+          description: `**Parabéns!** Você ganhou **${puzzle.reward} coins**!${achievementNotification}`,
           fields: [
             { name: '💡 Resposta', value: puzzle.solution, inline: true },
             { name: '🪙 Coins Ganhos', value: `${puzzle.reward} coins`, inline: true },
             { name: '💰 Total de Coins', value: `${totalCoins} coins`, inline: true }
           ],
           color: 0x00ff00,
-          footer: { text: 'Continue resolvendo puzzles para ganhar mais coins!' }
+          footer: { text: 'Continue resolvendo puzzles para ganhar mais coins! • Use l~achievements para ver suas conquistas' }
         };
         
         // Adicionar informação do contrato se houver

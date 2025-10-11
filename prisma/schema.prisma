@@ -254,3 +254,51 @@ model BugHuntModification {
 
   @@map("bug_hunt_modifications")
 }
+
+model EconomyTransaction {
+  id                    Int      @id @default(autoincrement())
+  userId                String
+  guildId               String
+  transactionId         String   @unique
+  type                  String   // 'daily', 'transfer_received', 'transfer_sent', 'hack_earnings', etc.
+  amount                Int      // Positivo = entrada, Negativo = saída
+  balanceBefore         Int
+  balanceAfter          Int
+  sourceUserId          String?  // Para transferências recebidas
+  targetUserId          String?  // Para transferências enviadas
+  sourceTransactionId   String?  // Para linkar transações relacionadas
+  metadata              String?  // JSON com dados extras
+  createdAt             DateTime @default(now())
+
+  @@map("economy_transactions")
+}
+
+model DecryptChallenge {
+  id         Int      @id @default(autoincrement())
+  userId     String
+  guildId    String
+  original   String
+  encrypted  String
+  cipher     String
+  difficulty String
+  startTime  DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, guildId])
+  @@map("decrypt_challenges")
+}
+
+model DecryptStats {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  guildId   String
+  solved    Int      @default(0)
+  attempted Int      @default(0)
+  streak    Int      @default(0)
+  bestTime  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, guildId])
+  @@map("decrypt_stats")
+}
