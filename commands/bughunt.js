@@ -273,10 +273,46 @@ module.exports = {
     const currentCode = await this.getCurrentCode(currentChallenge, prisma);
     const codeLines = currentCode.split('\n');
     
-    // Numerar as linhas para facilitar referência
-    const numberedCode = codeLines.map((line, index) => 
-      `${(index + 1).toString().padStart(2, ' ')} | ${line}`
-    ).join('\n');
+    // Buscar modificações para identificar quais linhas foram alteradas
+    const modifications = await prisma.bugHuntModification.findMany({
+      where: {
+        challengeId: currentChallenge.id,
+        guildId: message.guild.id
+      },
+      orderBy: [
+        { line: 'asc' },
+        { createdAt: 'desc' }
+      ]
+    });
+    
+    // Mapear status das linhas modificadas
+    const lineStatus = new Map();
+    modifications.forEach(mod => {
+      if (!lineStatus.has(mod.line) || 
+          lineStatus.get(mod.line).createdAt < mod.createdAt) {
+        lineStatus.set(mod.line, {
+          success: mod.success,
+          createdAt: mod.createdAt,
+          userId: mod.userId
+        });
+      }
+    });
+    
+    // Numerar as linhas com indicadores de status
+    const numberedCode = codeLines.map((line, index) => {
+      const lineNum = index + 1;
+      const status = lineStatus.get(lineNum);
+      let prefix = `${lineNum.toString().padStart(2, ' ')} | `;
+      
+      // Adicionar indicadores visuais
+      if (status) {
+        prefix = status.success 
+          ? `${lineNum.toString().padStart(2, ' ')} ✅ ` 
+          : `${lineNum.toString().padStart(2, ' ')} ❌ `;
+      }
+      
+      return prefix + line;
+    }).join('\n');
     
     // Buscar estatísticas de modificações
     const totalModifications = await prisma.bugHuntModification.count({
@@ -364,6 +400,11 @@ module.exports = {
         {
           name: '🎮 Como Participar',
           value: '`l~bughunt fix <linha> <código>` - Corrigir linha\n`l~bughunt test` - Testar código atual\n`l~bughunt rank` - Ver ranking',
+          inline: false
+        },
+        {
+          name: '📋 Legenda',
+          value: '✅ = Modificação aprovada\n❌ = Modificação rejeitada\n| = Linha original',
           inline: false
         }
       ],
@@ -660,19 +701,19 @@ module.exports = {
       return message.reply('❌ Nenhum desafio ativo no momento!');
     }
     
-    // Obter código atual com modificações aplicadas
-    const currentCode = await this.getCurrentCode(currentChallenge, prisma);
+    // Obter código atual com APENAS modificações aprovadas para execução
+    const executableCode = await this.getCurrentCodeForExecution(currentChallenge, prisma);
     
     // Executar teste
     const testResult = await this.executeChallenge({
       ...currentChallenge,
-      buggyCode: currentCode
+      buggyCode: executableCode
     }, prisma);
     
     const embed = {
       color: testResult.success ? 0x00ff00 : 0xff6b6b,
       title: testResult.success ? '✅ Teste Aprovado!' : '❌ Teste Falhado',
-      description: `Resultado do teste do código atual:`,
+      description: `Resultado do teste do código atual (apenas modificações aprovadas):`,
       fields: [
         {
           name: '📊 Resultado',
@@ -999,7 +1040,44 @@ module.exports = {
     // Começar com o código buggy original
     let codeLines = challenge.buggyCode.split('\n');
     
-    // Buscar todas as modificações aprovadas, ordenadas por linha
+    // Buscar todas as modificações (aprovadas E rejeitadas), ordenadas por linha
+    const modifications = await prisma.bugHuntModification.findMany({
+      where: {
+        challengeId: challenge.id
+        // Removido filtro success: true para mostrar TODAS as modificações
+      },
+      orderBy: [
+        { line: 'asc' },      // Primeiro por linha
+        { createdAt: 'desc' }  // Depois pela mais recente se houver múltiplas na mesma linha
+      ]
+    });
+    
+    // Aplicar modificações por linha (sempre a mais recente)
+    const lineModifications = new Map();
+    
+    // Mapear a modificação mais recente para cada linha
+    modifications.forEach(mod => {
+      if (!lineModifications.has(mod.line) || 
+          lineModifications.get(mod.line).createdAt < mod.createdAt) {
+        lineModifications.set(mod.line, mod);
+      }
+    });
+    
+    // Aplicar as modificações nas linhas correspondentes
+    lineModifications.forEach((mod, lineNumber) => {
+      if (lineNumber >= 1 && lineNumber <= codeLines.length) {
+        codeLines[lineNumber - 1] = mod.code;  // Arrays são 0-indexados
+      }
+    });
+    
+    return codeLines.join('\n');
+  },
+
+  async getCurrentCodeForExecution(challenge, prisma) {
+    // Começar com o código buggy original
+    let codeLines = challenge.buggyCode.split('\n');
+    
+    // Buscar APENAS modificações aprovadas para execução
     const modifications = await prisma.bugHuntModification.findMany({
       where: {
         challengeId: challenge.id,
