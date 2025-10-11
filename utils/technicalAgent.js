@@ -12,7 +12,7 @@ const CONFIG = {
   DEBUG: false, // Debug desativado - sistema funcionando corretamente
   MAX_QUERY_LENGTH: 100, // Máximo de caracteres na query
   CACHE_DURATION: 30 * 60 * 1000, // 30 minutos de cache
-  MIN_CONFIDENCE: 0.6, // Confiança mínima para ativar busca
+  MIN_CONFIDENCE: 0.8, // Confiança mais alta para evitar falsos positivos sociais
   MIN_RESULT_SCORE: 0.35, // Score mínimo equilibrado (não muito alto nem muito baixo)
 };
 
@@ -179,24 +179,43 @@ function isTechnicalHelpRequest(text) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
   
+  // Filtrar mensagens claramente sociais/casuais primeiro
+  const socialPatterns = [
+    /\b(oi|olá|hey|eae|e aí|opa|salve)\b.*\b(como vai|como está|tudo bem|beleza|suave)\b/i,
+    /\b(bom dia|boa tarde|boa noite)\b/i,
+    /\b(obrigado|valeu|brigado|thanks)\b(?!.*\b(ajuda|help|problema|erro)\b)/i,
+    /\b(tchau|bye|até|falou)\b/i,
+    /^\s*(oi|olá|hey|eae|e aí|opa|salve)\s*[?!.]*\s*$/i, // Só cumprimentos
+    /^\s*(como vai|como está|tudo bem|beleza|suave)\s*[?!.]*\s*$/i, // Só perguntas sociais
+    /\b(legal|massa|show|top|maneiro|dahora)\b(?!.*\b(erro|bug|problema|ajuda)\b)/i
+  ];
+  
+  // Se é claramente social, NÃO é técnico
+  const isSocial = socialPatterns.some(pattern => pattern.test(normalized));
+  if (isSocial) {
+    return false;
+  }
+  
   // Contar hits de palavras técnicas
   const techHits = technicalKeywords.filter(keyword => 
     normalized.includes(keyword)
   ).length;
   
-  // Verificar padrões de ajuda
-  const helpPatterns = [
-    /\b(erro|error|bug|exception)\b/i,
-    /\b(ajuda|help|socorro)\b/i,
-    /\b(como|porque|por que)\b.*\?(.*)/i,
-    /\b(não|nao|not).*funciona/i,
-    /\b(problema|issue|trouble)\b/i
+  // Verificar padrões de ajuda TÉCNICA específicos
+  const technicalHelpPatterns = [
+    /\b(erro|error|bug|exception)\b.*\b(javascript|python|java|php|css|html|sql|node|react)\b/i,
+    /\b(javascript|python|java|php|css|html|sql|node|react)\b.*\b(erro|error|bug|exception)\b/i,
+    /\b(como|help|ajuda)\b.*\b(resolver|consertar|corrigir|fixar)\b.*\b(erro|bug|problema)\b/i,
+    /\b(não|nao|not)\s+(funciona|working|works)\b.*\b(código|code|script|função|function)\b/i,
+    /\b(aggregateerror|typeerror|referenceerror|syntaxerror|nullpointerexception)\b/i,
+    /\b(promise|async|await)\b.*\b(rejeitada|rejected|error|erro)\b/i
   ];
   
-  const hasHelpPattern = helpPatterns.some(pattern => pattern.test(normalized));
+  const hasTechnicalHelpPattern = technicalHelpPatterns.some(pattern => pattern.test(normalized));
   
-  // Calcular confiança
-  const confidence = (techHits * 0.3) + (hasHelpPattern ? 0.7 : 0);
+  // Calcular confiança - agora mais restritiva
+  // Necessita pelo menos 2 keywords técnicas OU um padrão técnico específico
+  const confidence = (techHits >= 2 ? techHits * 0.3 : 0) + (hasTechnicalHelpPattern ? 0.8 : 0);
   
   return confidence >= CONFIG.MIN_CONFIDENCE;
 }
