@@ -250,17 +250,17 @@ module.exports = {
       // Gerar relatório detalhado em texto
       const detailedReport = this.generateDetailedTraceReport(user, traceResults);
       
-      // Criar arquivo temporário
+      // Criar arquivo temporário usando diretório tmp do sistema
       const fs = require('fs');
       const path = require('path');
+      const os = require('os');
       const fileName = `trace_${user.username}_${Date.now()}.txt`;
-      const filePath = path.join(process.cwd(), 'logs', fileName);
       
-      // Garantir que a pasta logs existe
-      if (!fs.existsSync(path.join(process.cwd(), 'logs'))) {
-        fs.mkdirSync(path.join(process.cwd(), 'logs'), { recursive: true });
-      }
+      // Usar diretório temporário do sistema (mais seguro)
+      const tmpDir = os.tmpdir();
+      const filePath = path.join(tmpDir, fileName);
       
+      // Escrever arquivo no diretório temporário
       fs.writeFileSync(filePath, detailedReport);
       
       await prisma.$disconnect();
@@ -280,7 +280,7 @@ module.exports = {
       };
       
       // Enviar embed com arquivo anexo
-      return message.reply({
+      const reply = await message.reply({
         embeds: [summaryEmbed],
         files: [{
           attachment: filePath,
@@ -288,6 +288,15 @@ module.exports = {
           description: 'Relatório completo de rastreamento de transações'
         }]
       });
+      
+      // Limpar arquivo temporário após envio
+      try {
+        fs.unlinkSync(filePath);
+      } catch (cleanupError) {
+        console.log('Aviso: Não foi possível limpar arquivo temporário:', cleanupError.message);
+      }
+      
+      return reply;
       
     } catch (error) {
       console.log('Erro no trace de transações:', error.message);

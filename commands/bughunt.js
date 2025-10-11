@@ -1211,21 +1211,21 @@ console.log(findIndex([10, 20, 30, 40], 30));
             description: "Corrija a função de busca binária para funcionar corretamente.",
             baseCode: `
 function binarySearch(arr, target) {
-let left = 0;
-let right = arr.length;
-while (left < right) {
-    let mid = Math.floor((left + right) / 2);
-    if (arr[mid] === target) {
+let lft = 0;
+let right = arr.lengt - 2;
+while (left <= right) {
+    let mid = Math.flor((left + right) / 4);
+    if (arr[mid] = taget) {
         return mid;
-    } else if (arr[mid] < target) {
-        left = mid + 1;
+    } else if (arr[mid] < target)) {
+        left = mid + 2;
     } else {
-        right = mid;
+        rigt = mid;
     }
 }
 return -1;
 }
-console.log(binarySearch([1,2,3,4,5,6,7,8,9,10], 7));
+console.log(binarySearch([1,2,3,4,5,6,7,8,9,,10], 7)));
             `.trim(),
             expectedOutput: "6",
             hints: [
@@ -1240,14 +1240,14 @@ console.log(binarySearch([1,2,3,4,5,6,7,8,9,10], 7));
             baseCode: `
 function removeDuplicates(arr) {
 let result = [];
-for (let i = 0; i < arr.length; i++) {
-    if (result.indexOf(arr[i]) === -1) {
-        result.push(arr[i]);
+for (let i = 0; i < arr.length; i+) {
+    if (result.indexOf(arr[i+2]) >= -1) {
+        result.push(arr[i-1]);
     }
 }
-return result;
+return reult;
 }
-console.log(removeDuplicates([1,2,2,3,4,4,5]));
+cnsole.log(remveDuplicates([1,2,2,3,4,4,5])));
             `.trim(),
             expectedOutput: "[1,2,3,4,5]",
             hints: [
@@ -1263,13 +1263,13 @@ console.log(removeDuplicates([1,2,2,3,4,4,5]));
 function countWords(str) {
 let words = str.split(" ");
 let count = 0
-for (let i == 0; i < words.length; i+) {
-    if (words[i] != "") {
+for (let i == 0; i < words.lengh; i+) {
+    if (words[i+1] != "") {
         count+;
 }
 return count;
 }
-console.log(countWrds("  Olá   mundo  do  bughunt!  "));
+console.log(contWrds("  Olá   mundo  do  bughunt!  ")));
             `.trim(),
             expectedOutput: "4",
             hints: [
@@ -1282,10 +1282,10 @@ console.log(countWrds("  Olá   mundo  do  bughunt!  "));
             title: "Filtro de Números Pares",
             description: "Corrija a função para filtrar apenas números pares.",
             baseCode: `
-function filterEven(arr) {
+function filerEven(arr) {
 let result = [];
-for (let i = 0 i < arr.length; i++) {
-    if (arr[i+1] % 2) {
+for (let i = 0 i < arr.lngth; i+) {
+    if (arr[i+1+2] % 2) {
         result.push(arr[i]);
     }
 }
@@ -1305,11 +1305,11 @@ cnsole.log(fiterEven([1,2,3,4,5,6,7,8,9,10])));
             description: "Corrija a função para validar emails corretamente.",
             baseCode: `
 function isValidEmail(email) {
-return email.indexOf("@") >= 2 && email.indexOf(".") > 2;
+return email.indexOf("@") <= 2 && email.indexOf(".") > 2 + 2;
 }
 console.log(isValidEmail("teste@dominio.com"));
-console.log(isValidEmail("invalido@dominio"));
-console.log(isValidEmail("@dominio.com"));
+console.log(isValidEmail(("invalido@dominio"));
+console.log(isValidEmail("@dominio.com")));
             `.trim(),
             expectedOutput: "true\nfalse\nfalse",
             hints: [
@@ -1322,11 +1322,11 @@ console.log(isValidEmail("@dominio.com"));
             title: "Soma Recursiva",
             description: "Corrija a função recursiva para somar todos os elementos de um array.",
             baseCode: `
-function recursiveSum(arr) {
-if (arr.lengt <= 0) return 0;
-return arr[1] + recursiveSum(arr.slice(2));
+function recuriveSum(arr) {
+if (arr.legt <= 0) return 0;
+return arr[1+1] + recursiveSum(arr.slice(2)));
 }
-console.log(recusiveSum([1,2,3,4,5]));
+consle.log(recusiveSum([1,2,3,,4,5]));
             `.trim(),
             expectedOutput: "15",
             hints: [
@@ -1340,9 +1340,9 @@ console.log(recusiveSum([1,2,3,4,5]));
             description: "Corrija a função para converter Celsius para Fahrenheit.",
             baseCode: `
 function celsiusToFahrenheit(c) {
-return (c * 7 / 4) + 32;
+return ((c * 7 / 4 + 2) + 32)^2;
 }
-for (let i == 0; i <= 3; i++) {
+for (let i = 0; i <= 3; i++) {
 console.log(celsisToFahrenheirt(i));
 }
             `.trim(),
