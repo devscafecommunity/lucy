@@ -95,17 +95,18 @@ module.exports = {
       let achievementNotification = '';
       try {
         const achievementsModule = require('./achievements');
-        const userData = await achievementsModule.getUserCompleteData(message.author.id, message.guild.id, prisma);
-        const unlockedAchievements = await achievementsModule.checkAchievements(userData);
         
-        // Verificar conquistas relacionadas a coins e daily streaks
-        const allAchievements = unlockedAchievements.filter(a => 
-          ['first_coins', 'coin_collector', 'millionaire', 'dedicated', 'persistent', 'daily_addict'].includes(a.id)
+        // Usar a função auxiliar para notificar sem duplicação
+        const newAchievements = await achievementsModule.checkAndNotifyAchievementsSafe(
+          message.author.id,
+          message.guild.id,
+          ['first_coins', 'coin_collector', 'millionaire', 'dedicated', 'persistent', 'daily_addict'],
+          prisma,
+          null // Não enviar mensagem automática, será customizada
         );
         
-        if (allAchievements.length > 0) {
-          achievementNotification = `\n\n🏆 **Conquista desbloqueada!** ${allAchievements[0].emoji} ${allAchievements[0].name}`;
-          await achievementsModule.giveRewards(message.author.id, message.guild.id, allAchievements, prisma);
+        if (newAchievements.length > 0) {
+          achievementNotification = `\n\n🏆 **Conquista desbloqueada!** ${newAchievements[0].emoji} ${newAchievements[0].name}`;
         }
       } catch (error) {
         // Ignorar erros de conquistas para não quebrar o comando principal

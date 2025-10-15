@@ -16,32 +16,20 @@ module.exports = {
         const { PrismaClient } = require('@prisma/client');
         const prisma = new PrismaClient();
         
-        const userData = await achievementsModule.getUserCompleteData(message.author.id, message.guild.id, prisma);
-        const unlockedAchievements = await achievementsModule.checkAchievements(userData);
-        
-        // Verificar conquistas criativas
-        const creativeAchievements = unlockedAchievements.filter(a => 
-          a.id === 'creative'
-        );
-        
-        if (creativeAchievements.length > 0) {
-          setTimeout(async () => {
-            try {
-              await message.channel.send({
-                embeds: [{
-                  title: '🏆 Conquista Desbloqueada!',
-                  description: `**${message.author.username}** desbloqueou: ${creativeAchievements[0].emoji} **${creativeAchievements[0].name}**`,
-                  color: 0xffd700,
-                  footer: { text: 'Use l~achievements para ver todas suas conquistas!' }
-                }]
-              });
-              
-              await achievementsModule.giveRewards(message.author.id, message.guild.id, creativeAchievements, prisma);
-            } catch (error) {
-              console.log('Erro notificando conquista criativa:', error.message);
-            }
-          }, 1000);
-        }
+        // Usar a função auxiliar para notificar sem duplicação
+        setTimeout(async () => {
+          try {
+            await achievementsModule.checkAndNotifyAchievementsSafe(
+              message.author.id,
+              message.guild.id,
+              ['creative'],
+              prisma,
+              message
+            );
+          } catch (error) {
+            console.log('Erro notificando conquista criativa:', error.message);
+          }
+        }, 1000);
         
         await prisma.$disconnect();
       } catch (error) {

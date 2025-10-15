@@ -122,17 +122,18 @@ module.exports = {
         let achievementNotification = '';
         try {
           const achievementsModule = require('./achievements');
-          const userData = await achievementsModule.getUserCompleteData(message.author.id, message.guild.id, prisma);
-          const unlockedAchievements = await achievementsModule.checkAchievements(userData);
           
-          // Verificar conquistas de hack
-          const hackAchievements = unlockedAchievements.filter(a => 
-            ['novice_hacker', 'elite_hacker', 'game_god'].includes(a.id)
+          // Usar a função auxiliar para notificar sem duplicação
+          const newAchievements = await achievementsModule.checkAndNotifyAchievementsSafe(
+            message.author.id,
+            message.guild.id,
+            ['novice_hacker', 'elite_hacker', 'game_god'],
+            prisma,
+            null // Não enviar mensagem automática, será customizada
           );
           
-          if (hackAchievements.length > 0) {
-            achievementNotification = `\n\n🏆 **Conquista desbloqueada!** ${hackAchievements[0].emoji} ${hackAchievements[0].name}`;
-            await achievementsModule.giveRewards(message.author.id, message.guild.id, hackAchievements, prisma);
+          if (newAchievements.length > 0) {
+            achievementNotification = `\n\n🏆 **Conquista desbloqueada!** ${newAchievements[0].emoji} ${newAchievements[0].name}`;
           }
         } catch (error) {
           console.log('Erro verificando conquistas de hack:', error.message);

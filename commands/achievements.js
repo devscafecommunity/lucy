@@ -632,15 +632,104 @@ module.exports = {
     return names[category] || 'Outras';
   },
   
+  // Função auxiliar para verificar e notificar conquistas sem duplicação
+  async checkAndNotifyAchievementsSafe(userId, guildId, achievementIds, prisma, message) {
+    try {
+      const userData = await this.getUserCompleteData(userId, guildId, prisma);
+      const unlockedAchievements = await this.checkAchievements(userData);
+      
+      // Filtrar apenas as conquistas solicitadas
+      const targetAchievements = unlockedAchievements.filter(a => 
+        achievementIds.includes(a.id)
+      );
+      
+      const newAchievements = [];
+      
+      for (const achievement of targetAchievements) {
+        // Verificar se já foi notificada nos últimos 7 dias
+        const recentNotification = await prisma.commandLog.findFirst({
+          where: {
+            userId,
+            guildId,
+            command: `achievement_${achievement.id}`,
+            createdAt: {
+              gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // 7 dias atrás
+            }
+          }
+        });
+        
+        if (!recentNotification) {
+          newAchievements.push(achievement);
+          
+          // Registrar que foi notificada
+          await prisma.commandLog.create({
+            data: {
+              userId,
+              guildId,
+              command: `achievement_${achievement.id}`
+            }
+          });
+        }
+      }
+      
+      // Notificar e dar recompensas para novas conquistas
+      if (newAchievements.length > 0 && message) {
+        await message.channel.send({
+          embeds: [{
+            title: `🏆 Conquista${newAchievements.length > 1 ? 's' : ''} Desbloqueada${newAchievements.length > 1 ? 's' : ''}!`,
+            description: newAchievements.map(a => `${a.emoji} **${a.name}**`).join('\n'),
+            color: 0xffd700,
+            footer: { text: 'Use l~achievements para ver todas suas conquistas!' }
+          }]
+        });
+        
+        await this.giveRewards(userId, guildId, newAchievements, prisma);
+      }
+      
+      return newAchievements;
+    } catch (error) {
+      console.error('Erro ao verificar conquistas:', error);
+      return [];
+    }
+  },
+
   // Função para outros comandos verificarem e notificarem conquistas desbloqueadas
   async checkAndNotifyAchievements(userId, guildId, prisma, channel) {
     try {
       const userData = await this.getUserCompleteData(userId, guildId, prisma);
       const unlockedAchievements = await this.checkAchievements(userData);
       
-      // TODO: Implementar sistema de conquistas já notificadas
-      // Por agora, apenas retorna as conquistas para notificação manual
-      return unlockedAchievements;
+      // Filtrar conquistas já notificadas usando logs de comando
+      const newAchievements = [];
+      
+      for (const achievement of unlockedAchievements) {
+        // Verificar se já foi notificada nos últimos 7 dias (evita spam)
+        const recentNotification = await prisma.commandLog.findFirst({
+          where: {
+            userId,
+            guildId,
+            command: `achievement_${achievement.id}`,
+            createdAt: {
+              gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // 7 dias atrás
+            }
+          }
+        });
+        
+        if (!recentNotification) {
+          newAchievements.push(achievement);
+          
+          // Registrar que foi notificada
+          await prisma.commandLog.create({
+            data: {
+              userId,
+              guildId,
+              command: `achievement_${achievement.id}`
+            }
+          });
+        }
+      }
+      
+      return newAchievements;
     } catch (error) {
       console.error('Erro ao verificar conquistas:', error);
       return [];

@@ -618,33 +618,21 @@ module.exports = {
               // Verificar conquistas para participantes quando há sucesso
               try {
                 const achievementsModule = require('./achievements');
-                const userData = await achievementsModule.getUserCompleteData(participant.userId, message.guild.id, prisma);
-                const unlockedAchievements = await achievementsModule.checkAchievements(userData);
                 
-                // Verificar conquistas de Bug Hunt
-                const bugHuntAchievements = unlockedAchievements.filter(a => 
-                  ['bug_hunter', 'bug_master', 'game_god'].includes(a.id)
-                );
-                
-                if (bugHuntAchievements.length > 0) {
-                  setTimeout(async () => {
-                    try {
-                      const user = await message.client.users.fetch(participant.userId);
-                      await message.channel.send({
-                        embeds: [{
-                          title: '🏆 Conquista Desbloqueada!',
-                          description: `**${user.username}** desbloqueou: ${bugHuntAchievements[0].emoji} **${bugHuntAchievements[0].name}**`,
-                          color: 0xffd700,
-                          footer: { text: 'Use l~achievements para ver todas suas conquistas!' }
-                        }]
-                      });
-                      
-                      await achievementsModule.giveRewards(participant.userId, message.guild.id, bugHuntAchievements, prisma);
-                    } catch (error) {
-                      console.log('Erro notificando conquista de Bug Hunt:', error.message);
-                    }
-                  }, 3000 + Math.random() * 2000); // Evitar spam de notificações
-                }
+                // Usar a função auxiliar para notificar sem duplicação
+                setTimeout(async () => {
+                  try {
+                    const newAchievements = await achievementsModule.checkAndNotifyAchievementsSafe(
+                      participant.userId,
+                      message.guild.id,
+                      ['bug_hunter', 'bug_master', 'game_god'],
+                      prisma,
+                      message
+                    );
+                  } catch (error) {
+                    console.log('Erro notificando conquista de Bug Hunt:', error.message);
+                  }
+                }, 3000 + Math.random() * 2000); // Evitar spam de notificações
               } catch (error) {
                 console.log('Erro verificando conquistas de Bug Hunt:', error.message);
               }

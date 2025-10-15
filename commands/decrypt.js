@@ -152,32 +152,21 @@ module.exports = {
       let achievementNotification = '';
       try {
         const achievementsModule = require('./achievements');
-        const userData = await achievementsModule.getUserCompleteData(message.author.id, message.guild.id, prisma);
-        const unlockedAchievements = await achievementsModule.checkAchievements(userData);
         
-        // Filtrar conquistas relacionadas ao decrypt
-        const decryptAchievements = unlockedAchievements.filter(a => 
-          ['first_decrypt', 'speed_decoder', 'decrypt_master'].includes(a.id)
-        );
-        
-        if (decryptAchievements.length > 0) {
-          setTimeout(async () => {
-            try {
-              const embed = {
-                color: 0x00ff00,
-                title: '🎉 Nova Conquista Desbloqueada!',
-                description: `**${message.author.username}** desbloqueou: ${decryptAchievements[0].emoji} **${decryptAchievements[0].name}**`,
-                timestamp: new Date(),
-                footer: { text: 'Use l~achievements para ver todas suas conquistas!' }
-              };
-              await message.channel.send({ embeds: [embed] });
-            } catch (error) {
-              console.log('Erro enviando notificação de conquista:', error.message);
-            }
-          }, 1000);
-          
-          await achievementsModule.giveRewards(message.author.id, message.guild.id, decryptAchievements, prisma);
-        }
+        // Usar a função auxiliar para notificar sem duplicação
+        setTimeout(async () => {
+          try {
+            await achievementsModule.checkAndNotifyAchievementsSafe(
+              message.author.id,
+              message.guild.id,
+              ['first_decrypt', 'speed_decoder', 'decrypt_master'],
+              prisma,
+              message
+            );
+          } catch (error) {
+            console.log('Erro enviando notificação de conquista:', error.message);
+          }
+        }, 1000);
       } catch (error) {
         console.log('Erro verificando conquistas decrypt:', error.message);
       }

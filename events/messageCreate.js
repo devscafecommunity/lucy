@@ -39,26 +39,14 @@ module.exports = {
             const { PrismaClient } = require('@prisma/client');
             const prisma = new PrismaClient();
             
-            const userData = await achievementsModule.getUserCompleteData(message.author.id, message.guild.id, prisma);
-            const unlockedAchievements = await achievementsModule.checkAchievements(userData);
-            
-            // Verificar conquista "Tagarela"
-            const messageAchievements = unlockedAchievements.filter(a => 
-              a.id === 'chatterbox'
+            // Usar a função auxiliar para notificar sem duplicação
+            await achievementsModule.checkAndNotifyAchievementsSafe(
+              message.author.id,
+              message.guild.id,
+              ['chatterbox'],
+              prisma,
+              message
             );
-            
-            if (messageAchievements.length > 0) {
-              await message.channel.send({
-                embeds: [{
-                  title: '🏆 Conquista Desbloqueada!',
-                  description: `**${message.author.username}** desbloqueou: ${messageAchievements[0].emoji} **${messageAchievements[0].name}**`,
-                  color: 0xffd700,
-                  footer: { text: 'Use l~achievements para ver todas suas conquistas!' }
-                }]
-              });
-              
-              await achievementsModule.giveRewards(message.author.id, message.guild.id, messageAchievements, prisma);
-            }
             
             await prisma.$disconnect();
           } catch (error) {
@@ -77,17 +65,38 @@ module.exports = {
             const userData = await achievementsModule.getUserCompleteData(message.author.id, message.guild.id, prisma);
             const unlockedAchievements = await achievementsModule.checkAchievements(userData);
             
-            // Verificar conquistas relacionadas a level
+            // Verificar conquistas relacionadas a level - apenas se não foram notificadas recentemente
             const levelAchievements = unlockedAchievements.filter(a => 
               ['first_level', 'veteran', 'master', 'server_legend'].includes(a.id)
             );
             
             if (levelAchievements.length > 0) {
-              achievementNotification = `\n\n🏆 **Conquista desbloqueada!** ${levelAchievements[0].emoji} ${levelAchievements[0].name}`;
+              // Verificar se já foi notificada nos últimos 7 dias
+              const recentNotification = await prisma.commandLog.findFirst({
+                where: {
+                  userId: message.author.id,
+                  guildId: message.guild.id,
+                  command: `achievement_${levelAchievements[0].id}`,
+                  createdAt: {
+                    gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // 7 dias atrás
+                  }
+                }
+              });
               
-              // Dar recompensas das conquistas
-              if (levelAchievements.length > 0) {
+              if (!recentNotification) {
+                achievementNotification = `\n\n🏆 **Conquista desbloqueada!** ${levelAchievements[0].emoji} ${levelAchievements[0].name}`;
+                
+                // Dar recompensas das conquistas
                 await achievementsModule.giveRewards(message.author.id, message.guild.id, levelAchievements, prisma);
+                
+                // Registrar que foi notificada
+                await prisma.commandLog.create({
+                  data: {
+                    userId: message.author.id,
+                    guildId: message.guild.id,
+                    command: `achievement_${levelAchievements[0].id}`
+                  }
+                });
               }
             }
             
@@ -134,18 +143,14 @@ module.exports = {
           const { PrismaClient } = require('@prisma/client');
           const prisma = new PrismaClient();
           
-          const userData = await achievementsModule.getUserCompleteData(message.author.id, message.guild.id, prisma);
-          const unlockedAchievements = await achievementsModule.checkAchievements(userData);
-          
-          // Verificar conquistas sociais e criativas
-          const commandAchievements = unlockedAchievements.filter(a => 
-            ['social_butterfly', 'creative', 'explorer', 'advanced_user'].includes(a.id)
+          // Usar a função auxiliar para notificar sem duplicação
+          await achievementsModule.checkAndNotifyAchievementsSafe(
+            message.author.id,
+            message.guild.id,
+            ['social_butterfly', 'creative', 'explorer', 'advanced_user'],
+            prisma,
+            message
           );
-          
-          if (commandAchievements.length > 0) {
-            await achievementsModule.notifyNewAchievements(message, commandAchievements);
-            await achievementsModule.giveRewards(message.author.id, message.guild.id, commandAchievements, prisma);
-          }
           
           await prisma.$disconnect();
         } catch (error) {

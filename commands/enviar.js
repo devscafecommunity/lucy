@@ -164,18 +164,23 @@ module.exports = {
       let achievementNotification = '';
       try {
         const achievementsModule = require('./achievements');
-        const userData = await achievementsModule.getUserCompleteData(message.author.id, message.guild.id, prisma);
-        const unlockedAchievements = await achievementsModule.checkAchievements(userData);
+        const { PrismaClient } = require('@prisma/client');
+        const prisma = new PrismaClient();
         
-        // Verificar conquistas sociais
-        const socialAchievements = unlockedAchievements.filter(a => 
-          ['generous', 'helping_hand'].includes(a.id)
+        // Usar a função auxiliar para notificar sem duplicação
+        const newAchievements = await achievementsModule.checkAndNotifyAchievementsSafe(
+          message.author.id,
+          message.guild.id,
+          ['generous', 'helping_hand'],
+          prisma,
+          null // Não enviar mensagem automática, será customizada
         );
         
-        if (socialAchievements.length > 0) {
-          achievementNotification = `\n\n🏆 **Conquista desbloqueada!** ${socialAchievements[0].emoji} ${socialAchievements[0].name}`;
-          await achievementsModule.giveRewards(message.author.id, message.guild.id, socialAchievements, prisma);
+        if (newAchievements.length > 0) {
+          achievementNotification = `\n\n🏆 **Conquista desbloqueada!** ${newAchievements[0].emoji} ${newAchievements[0].name}`;
         }
+        
+        await prisma.$disconnect();
       } catch (error) {
         console.log('Erro verificando conquistas de transferência:', error.message);
       }
